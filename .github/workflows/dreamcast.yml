@@ -21,22 +21,22 @@ jobs:
           sudo apt-get install -y libpng-dev
           git clone --depth 1 https://github.com/KallistiOS/KallistiOS.git /tmp/kos
           make -C /tmp/kos/utils/makeip
-          /tmp/kos/utils/makeip/makeip -g "BRASIL GT" -c "Momentum Lab" -e V0.400 IP.BIN
+          /tmp/kos/utils/makeip/makeip -g "BRASIL GT" -c "Momentum Lab" -e V0.410 IP.BIN
       - name: Package selfboot CDI
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src einsteinx2/dcdev-kos-toolchain:gcc-9 bash -ec '
             mkdir -p disc
             /opt/toolchains/dc/sh-elf/bin/sh-elf-objcopy -O binary Brasil-GT.elf game.bin
             scramble game.bin disc/1ST_READ.BIN
-            printf "Hardware ID   : SEGA SEGAKATANA\nMaker ID      : SEGA ENTERPRISES\nDevice Info   : 0000 CD-ROM1/1\nArea Symbols  : JUE\nPeripherals   : E000F10\nProduct No    : T0000\nVersion       : V0.400\nRelease Date  : 20261231\nBoot Filename : 1ST_READ.BIN\nSW Maker Name : Momentum Lab\nGame Title    : BRASIL GT\n" > ip.txt
+            printf "Hardware ID   : SEGA SEGAKATANA\nMaker ID      : SEGA ENTERPRISES\nDevice Info   : 0000 CD-ROM1/1\nArea Symbols  : JUE\nPeripherals   : E000F10\nProduct No    : T0000\nVersion       : V0.410\nRelease Date  : 20261231\nBoot Filename : 1ST_READ.BIN\nSW Maker Name : Momentum Lab\nGame Title    : BRASIL GT\n" > ip.txt
             test "$(wc -c < IP.BIN)" -eq 32768
             mkisofs -C 0,11702 -V BRASIL_GT -G IP.BIN -l -o Brasil-GT.iso disc
-            TERM=xterm cdi4dc Brasil-GT.iso Brasil-GT-0.4.0.cdi
-            test -s Brasil-GT-0.4.0.cdi
+            TERM=xterm cdi4dc Brasil-GT.iso Brasil-GT-0.4.1.cdi
+            test -s Brasil-GT-0.4.1.cdi
           '
       - name: Upload bootable image
         uses: actions/upload-artifact@v4
         with:
           name: brasil-gt-cdi
-          path: Brasil-GT-0.4.0.cdi
+          path: Brasil-GT-0.4.1.cdi
           if-no-files-found: error

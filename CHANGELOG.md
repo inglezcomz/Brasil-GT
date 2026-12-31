@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — Arcade presentation (includes 0.6.0)
+- Portuguese title, garage selection, race results and bitmap lettering.
+- Speed, fuel, nitro, rank, lap, elapsed time and FPS HUD.
+- Original procedural eight-second music loop and engine, impact and nitro samples; X toggles new audio playback.
+- Audio assets included in CDI; emulator validation pending.
+
 ## 0.5.2 — Continuous road
 - Camera-space near-plane polygon clipping with interpolated texture coordinates.
 - Preserve visible portions of road, barriers and scenery; fast path for fully visible quads.

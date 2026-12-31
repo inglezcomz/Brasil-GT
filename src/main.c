@@ -11,8 +11,17 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define TRACK 128
 #define PI 3.14159265358979323846f
 static float tx[TRACK], tz[TRACK], nx[TRACK], nz[TRACK];
-static pvr_poly_hdr_t header, pencil_header;
-static pvr_ptr_t pencil_tex;
+enum { PAPER, ROAD, GRASS, ROCK, CONCRETE, GLASS, RUBBER, METAL, CAR0, MATERIALS=14 };
+static pvr_poly_hdr_t header, pencil_headers[MATERIALS];
+static pvr_ptr_t pencil_textures[MATERIALS];
+static int material=PAPER, active_header=-1;
+static void use_material(int m){
+    if(!pencil_textures[m])m=-1;
+    if(active_header!=m){pvr_prim(m<0?&header:&pencil_headers[m],sizeof(header));active_header=m;}
+}
+static void use_flat(void){
+    if(active_header!=-1){pvr_prim(&header,sizeof(header));active_header=-1;}
+}
 static uint16_t pencil_pixels[64*64] __attribute__((aligned(32)));
 static uint32_t palette[6] = {
     0xffbc514b, 0xff5185b3, 0xffdfb94d,
@@ -38,25 +47,36 @@ static void v(float x,float y,float z,uint32_t c,int end) {
 }
 /* Opaque RGB565 paper/pencil modulation; generated once, no external assets. */
 static void init_pencil(void){
-    uint32_t rng=0x7351a91u;
-    for(int y=0;y<64;y++)for(int x=0;x<64;x++){
-        rng=rng*1664525u+1013904223u;
-        int grain=(rng>>24)&31;
-        int hatch=((x+2*y+(grain>>3))%11<2)?35:0;
-        int cross=((2*x-y+64)%17==0)?18:0;
-        int value=255-grain-hatch-cross;
-        if((rng&31)==0)value=255;
-        pencil_pixels[y*64+x]=((value>>3)<<11)|((value>>2)<<5)|(value>>3);
+    for(int m=0;m<MATERIALS;m++){
+        uint32_t rng=0x7351a91u+(uint32_t)m*7919u;
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+            rng=rng*1664525u+1013904223u;
+            int n=(rng>>24)&31, value=255-n;
+            int stroke=(x+2*y+(n>>3))&15;
+            switch(m){
+                case PAPER: value=255-n/2-((x+y)%13==0?12:0);break;
+                case ROAD: value=235-n*2-(stroke<3?32:0);break;
+                case GRASS: value=250-n-( (x*3+y+(n>>2))%13<3?60:0);break;
+                case ROCK: value=250-n-(stroke<3?55:0)-((2*x-y+64)%11==0?22:0);break;
+                case CONCRETE: value=250-n-(y%16==0?32:0);break;
+                case GLASS: value=250-n/2-((x+y)%32<4?45:0);break;
+                case RUBBER: value=230-n-( (x+y*2)%8<2?40:0);break;
+                case METAL: value=255-n/2-(y%8==0?22:0);break;
+                default: value=255-n-( (x+(m-CAR0+1)*y+n/8)%13<3?42:0);
+                    if((rng&31)==0)value=255;break;
+            }
+            if(value<0)value=0;
+            pencil_pixels[y*64+x]=((value>>3)<<11)|((value>>2)<<5)|(value>>3);
+        }
+        pencil_textures[m]=pvr_mem_malloc(sizeof(pencil_pixels));
+        if(!pencil_textures[m])continue;
+        pvr_txr_load(pencil_pixels,pencil_textures[m],sizeof(pencil_pixels));
+        pvr_poly_cxt_t ctx;
+        pvr_poly_cxt_txr(&ctx,PVR_LIST_OP_POLY,PVR_TXRFMT_RGB565|PVR_TXRFMT_NONTWIDDLED,
+                         64,64,pencil_textures[m],PVR_FILTER_BILINEAR);
+        ctx.gen.culling=PVR_CULLING_NONE;ctx.txr.env=PVR_TXRENV_MODULATE;
+        pvr_poly_compile(&pencil_headers[m],&ctx);
     }
-    pencil_tex=pvr_mem_malloc(sizeof(pencil_pixels));
-    if(!pencil_tex)return;
-    pvr_txr_load(pencil_pixels,pencil_tex,sizeof(pencil_pixels));
-    pvr_poly_cxt_t ctx;
-    pvr_poly_cxt_txr(&ctx,PVR_LIST_OP_POLY,PVR_TXRFMT_RGB565|PVR_TXRFMT_NONTWIDDLED,
-                     64,64,pencil_tex,PVR_FILTER_BILINEAR);
-    ctx.gen.culling=PVR_CULLING_NONE;
-    ctx.txr.env=PVR_TXRENV_MODULATE;
-    pvr_poly_compile(&pencil_header,&ctx);
 }
 static void tv(float x,float y,float z,float u,float vv,uint32_t col,int end){
     pvr_vertex_t pt;memset(&pt,0,sizeof(pt));
@@ -65,13 +85,14 @@ static void tv(float x,float y,float z,float u,float vv,uint32_t col,int end){
     pvr_prim(&pt,sizeof(pt));
 }
 static void paper_rect(float x,float y,float w,float h,float depth,uint32_t col){
-    if(!pencil_tex)return;
-    pvr_prim(&pencil_header,sizeof(pencil_header));
+    if(!pencil_textures[material])return;
+    use_material(material);
     tv(x,y,depth,0,0,col,0);tv(x+w,y,depth,w/64,0,col,0);
     tv(x,y+h,depth,0,h/64,col,0);tv(x+w,y+h,depth,w/64,h/64,col,1);
-    pvr_prim(&header,sizeof(header));
+    use_flat();
 }
 static void rect(float x,float y,float w,float h,uint32_t col) {
+    use_flat();
     v(x,y,0.95f,col,0);v(x+w,y,0.95f,col,0);
     v(x,y+h,0.95f,col,0);v(x+w,y+h,0.95f,col,1);
 }
@@ -111,23 +132,24 @@ static void quad(float *a,float *b,float *c,float *d,uint32_t col) {
        !project(b[0],b[1],b[2],q[1]) ||
        !project(c[0],c[1],c[2],q[2]) ||
        !project(d[0],d[1],d[2],q[3])) return;
-    if(pencil_tex){
+    if(pencil_textures[material]){
         float u=fmaxf(.12f,sqrtf((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2]))*.65f);
         float vv=fmaxf(.12f,sqrtf((c[0]-a[0])*(c[0]-a[0])+(c[1]-a[1])*(c[1]-a[1])+(c[2]-a[2])*(c[2]-a[2]))*.65f);
-        pvr_prim(&pencil_header,sizeof(pencil_header));
+        use_material(material);
         tv(q[0][0],q[0][1],q[0][2],0,0,col,0);
         tv(q[1][0],q[1][1],q[1][2],u,0,col,0);
         tv(q[2][0],q[2][1],q[2][2],0,vv,col,0);
         tv(q[3][0],q[3][1],q[3][2],u,vv,col,1);
-        pvr_prim(&header,sizeof(header));
         return;
     }
+    use_flat();
     v(q[0][0],q[0][1],q[0][2],col,0);
     v(q[1][0],q[1][1],q[1][2],col,0);
     v(q[2][0],q[2][1],q[2][2],col,0);
     v(q[3][0],q[3][1],q[3][2],col,1);
 }
 static void strip(int i,float l,float r,uint32_t col) {
+    material=ROAD;
     int j=(i+1)%TRACK;
     float a[3]={tx[i]+nx[i]*l,0,tz[i]+nz[i]*l};
     float b[3]={tx[i]+nx[i]*r,0,tz[i]+nz[i]*r};
@@ -136,6 +158,7 @@ static void strip(int i,float l,float r,uint32_t col) {
     quad(a,b,c,d,col);
 }
 static void wall(int i,float off) {
+    material=METAL;
     int j=(i+1)%TRACK;
     float a[3]={tx[i]+nx[i]*off,0,tz[i]+nz[i]*off};
     float b[3]={tx[j]+nx[j]*off,0,tz[j]+nz[j]*off};
@@ -191,24 +214,25 @@ static void rings(const Ring *r,int n,uint32_t color,int glass){
     }
 }
 static void wheel(float x,float z,float radius){
+    material=RUBBER;
     for(int i=0;i<8;i++){
       float a=i*PI/4,b=(i+1)*PI/4;
       float ya=radius+radius*sinf(a),za=z+radius*cosf(a);
       float yb=radius+radius*sinf(b),zb=z+radius*cosf(b);
       float p[]={x-.12f,ya,za},q[]={x+.12f,ya,za},r[]={x-.12f,yb,zb},t[]={x+.12f,yb,zb};
-      face(p,q,r,t,0xff202124);
+      material=RUBBER;face(p,q,r,t,0xff393738);
       float outer=x+(x>0?.121f:-.121f);
       float center[]={outer,radius,z},u[]={outer,ya,za},v[]={outer,yb,zb};
       face(center,u,center,v,0xff303236);
       float h[]={outer+(x>0?.002f:-.002f),radius+(ya-radius)*.58f,z+(za-z)*.58f};
       float j[]={h[0],radius+(yb-radius)*.58f,z+(zb-z)*.58f};
-      center[0]=h[0];face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
+      material=METAL;center[0]=h[0];face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
     }
 }
 static void car(float x,float z,float angle,int model){
     mesh_x=x;mesh_z=z;mesh_s=sinf(angle);mesh_c=cosf(angle);
     uint32_t color=palette[model];
-    rings(bodies[model],6,color,0);rings(cabins[model],4,color,1);
+    material=CAR0+model;rings(bodies[model],6,color,0);material=GLASS;rings(cabins[model],4,color,1);material=METAL;
     Ring rear=bodies[model][0],front=bodies[model][5];
     float rz=rear.z-.015f,fz=front.z+.015f;
     panel(-rear.w,rear.w,.40f,.53f,rz,0xff25282a);
@@ -248,7 +272,9 @@ static void block(float l,float r,float b,float t,float z0,float z1,uint32_t col
     scenery_face(p[2],p[3],p[6],p[7],col);
 }
 static void tree(float x,float z){
+    material=ROCK;
     block(x-.22f,x+.22f,0,2,z-.22f,z+.22f,0xff72543b);
+    material=GRASS;
     float a[]={x-1.7f,1.4f,z},b[]={x+1.7f,1.4f,z},c[]={x,5.6f,z};
     scenery_face(a,b,c,c,0xff2f6639);
     float d[]={x,1.4f,z-1.7f},e[]={x,1.4f,z+1.7f};
@@ -256,6 +282,7 @@ static void tree(float x,float z){
 }
 static void scenery(int i){
     scene_origin(i);
+    material=CONCRETE;
     if(i%4==0 && (i<20||i>112)){
         for(int j=0;j<4;j++)
             block(-13-j*1.6f,-11.4f-j*1.6f,0,1.1f+j*.9f,-5,5,
@@ -272,21 +299,25 @@ static void scenery(int i){
         tree(17+(i%3)*3,0);tree(-17,2);
     }
     if(i%8==0 && i>=40 && i<=88){
+        material=ROCK;
         float a[]={-26,0,-12},b[]={-48,0,0},c[]={-37,19+(i%3)*5,0},d[]={-26,0,12};
         scenery_face(a,b,c,c,0xff807d6d);scenery_face(b,d,c,c,0xff666d60);
         scenery_face(a,d,c,c,0xff96917d);
     }
     if(i>=58 && i<=66 && i%2==0){
+        material=CONCRETE;
         block(-12,-10.3f,0,6,-4,4,0xff777c80);
         block(10.3f,12,0,6,-4,4,0xff777c80);
         block(-12,12,5.8f,6.5f,-4,4,0xff62696f);
     }
     if(i%16==0 && i>20){
+        material=METAL;
         block(11.5f,11.8f,0,3.5f,-2.8f,-2.5f,0xff62696e);
         block(11.5f,11.8f,0,3.5f,2.5f,2.8f,0xff62696e);
         block(11.3f,11.6f,2,4,-3,3,(i%32)?0xff176a45:0xffd4a72b);
     }
     if(i==0){
+        material=METAL;
         block(-10.5f,-10.1f,0,6,-.4f,.4f,0xffa9b0b6);
         block(10.1f,10.5f,0,6,-.4f,.4f,0xffa9b0b6);
         block(-10.5f,10.5f,5,6,-.5f,.5f,0xff183e60);
@@ -377,13 +408,13 @@ int main(int argc,char **argv) {
         camera_height=camera==0?4:camera==1?7:2.2f;
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
         pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
-        pvr_prim(&header,sizeof(header));
+        pvr_prim(&header,sizeof(header));active_header=-1;
         v(0,0,0.00001f,0xffd8e5e6,0);v(640,0,0.00001f,0xffd8e5e6,0);
         v(0,235,0.00001f,0xffd8e5e6,0);v(640,235,0.00001f,0xffd8e5e6,1);
         v(0,235,0.00001f,0xffa0b17a,0);v(640,235,0.00001f,0xffa0b17a,0);
         v(0,480,0.00001f,0xffa0b17a,0);v(640,480,0.00001f,0xffa0b17a,1);
-        paper_rect(0,0,640,235,.00002f,0xffe2e9e7);
-        paper_rect(0,235,640,245,.00002f,0xffa9b985);
+        material=PAPER;paper_rect(0,0,640,235,.00002f,0xffe2e9e7);
+        material=GRASS;paper_rect(0,235,640,245,.00002f,0xffa9b985);
         for(int i=0;i<TRACK;i++) {
             float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
             if(dx*dx+dz*dz>220.0f*220.0f)continue;

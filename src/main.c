@@ -407,7 +407,12 @@ static void reset(void) {
 }
 int main(int argc,char **argv) {
     (void)argc;(void)argv;
-    pvr_init_defaults();
+    /* Dense starting grids exceed the default 512 KiB vertex buffer. */
+    pvr_init_params_t params={
+        .opb_sizes={PVR_BINSIZE_32,0,0,0,0},
+        .vertex_buf_size=1536*1024
+    };
+    if(pvr_init(&params)<0)return 1;
     pvr_poly_cxt_t ctx;
     pvr_poly_cxt_col(&ctx,PVR_LIST_OP_POLY);
     ctx.gen.culling=PVR_CULLING_NONE;

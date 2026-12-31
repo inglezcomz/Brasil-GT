@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 — Colored Pencil World (includes 0.4.2)
+- Six distinct procedural body textures, separate glass, rubber and metal finishes.
+- Dedicated paper, graphite road, grass, rock and concrete textures.
+- Fourteen 64x64 RGB565 textures (112 KiB total), cached polygon header selection.
+- CDI 0.4.3; emulator visual validation pending.
+
 ## 0.4.1 — Pencil rendering prototype
 - Native PowerVR RGB565 procedural 64x64 grain and crosshatch texture, modulated by surface color.
 - Textured car and scenery polygons, paper-like sky and ground, muted pencil palette.

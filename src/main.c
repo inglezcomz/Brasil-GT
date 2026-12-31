@@ -28,8 +28,8 @@ static void use_flat(void){
 }
 static uint16_t pencil_pixels[64*64] __attribute__((aligned(32)));
 static uint32_t palette[6] = {
-    0xffff4931, 0xff5185b3, 0xffdfb94d,
-    0xffa5adb0, 0xffe8dfce, 0xff608c59
+    0xffff4931, 0xff267da3, 0xffdfb94d,
+    0xffa5adb0, 0xffe8dfce, 0xff57a34e
 };
 static const float top_speed[6] = {60, 46, 55, 49, 57, 52};
 static const float acceleration[6] = {11, 8, 10, 12, 11, 9};
@@ -172,15 +172,6 @@ static void nearest_track(float x,float z,float *p,float *off,float *heading){
             *off=(ex*dz-ez*dx)/sqrtf(l2);*heading=atan2f(dx,dz);}
     }
 }
-static int project(float x,float y,float z,float *out) {
-    float dx=x-cam_x,dz=z-cam_z;
-    float depth=dx*sin_dir+dz*cos_dir;
-    if(depth<2.0f) return 0;
-    out[0]=320+405*(dx*cos_dir-dz*sin_dir)/depth;
-    out[1]=235+405*(camera_height-y)/depth;
-    out[2]=1.0f/depth;
-    return 1;
-}
 typedef struct {float x,y,z,u,vv;} ClipVertex;
 static float edge_length(float *a,float *b){
     float x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
@@ -255,41 +246,7 @@ static void wall(int i,float off) {
     quad(a,b,c,d,(i/3)%2?0xff265469:0xfff6dfa7);
     a[1]=b[1]=.73f;quad(a,b,c,d,0xffffb53d);
 }
-/* Original low-poly profiles, rear to front. Each ring defines the
-   body shoulder and cabin silhouette, rather than a shared box. */
-typedef struct {float z,w,base,top;} Ring;
-static const Ring bodies[6][6]={
- {{-2.04,.78,.38,.88},{-1.82,.88,.30,.99},{-.88,.89,.30,1.02},{.68,.89,.30,.98},{1.65,.87,.31,.84},{2.02,.77,.38,.78}},
- {{-1.98,.55,.42,.70},{-1.62,.79,.32,.94},{-.80,.82,.31,1.03},{.72,.82,.31,1.03},{1.52,.76,.34,.88},{1.96,.46,.43,.66}},
- {{-1.86,.73,.38,.88},{-1.60,.85,.30,.99},{-.74,.87,.30,1.01},{.65,.87,.30,.96},{1.50,.83,.32,.81},{1.88,.68,.39,.73}},
- {{-1.77,.67,.38,.88},{-1.52,.80,.30,.99},{-.65,.83,.30,1.01},{.58,.83,.30,.96},{1.42,.78,.32,.80},{1.78,.65,.39,.73}},
- {{-1.88,.70,.38,.87},{-1.60,.83,.30,.99},{-.75,.85,.30,1.00},{.66,.85,.30,.96},{1.51,.80,.32,.81},{1.87,.65,.39,.72}},
- {{-1.91,.70,.38,.86},{-1.62,.84,.30,.98},{-.72,.86,.30,1.01},{.65,.86,.30,.95},{1.54,.81,.32,.79},{1.90,.64,.39,.71}}
-};
-static const Ring cabins[6][4]={
- {{-1.63,.79,.99,.99},{-1.13,.68,1.02,1.43},{.39,.67,.98,1.43},{1.03,.79,.94,.94}},
- {{-1.54,.66,.95,.95},{-.74,.59,1.03,1.60},{.48,.60,1.03,1.57},{1.17,.67,.97,.97}},
- {{-1.51,.76,.99,.99},{-.99,.65,1.01,1.45},{.28,.64,.98,1.43},{1.03,.75,.92,.92}},
- {{-1.46,.71,.99,.99},{-.91,.61,1.01,1.46},{.24,.60,.98,1.42},{.97,.72,.92,.92}},
- {{-1.47,.74,.99,.99},{-.91,.62,1.00,1.43},{.30,.63,.98,1.41},{1.04,.73,.92,.92}},
- {{-1.51,.75,.98,.98},{-1.02,.63,1.01,1.46},{.20,.63,.98,1.44},{1.03,.74,.91,.91}}
-};
 static float mesh_x,mesh_z,mesh_s,mesh_c;
-static uint32_t shade(uint32_t c,float f){
-    return 0xff000000u|((uint32_t)(((c>>16)&255)*f)<<16)|
-      ((uint32_t)(((c>>8)&255)*f)<<8)|(uint32_t)((c&255)*f);
-}
-static void ink_edge(float *a,float *b){
-    float p[3],q[3];if(!project(a[0],a[1],a[2],p)||!project(b[0],b[1],b[2],q))return;
-    float dx=q[0]-p[0],dy=q[1]-p[1],len=hypotf(dx,dy);
-    if(len<5||len>900)return;
-    float nx=-dy/len*.65f,ny=dx/len*.65f;
-    use_flat();
-    v(p[0]+nx,p[1]+ny,p[2]*1.001f,0xff514a43,0);
-    v(p[0]-nx,p[1]-ny,p[2]*1.001f,0xff514a43,0);
-    v(q[0]+nx,q[1]+ny,q[2]*1.001f,0xff514a43,0);
-    v(q[0]-nx,q[1]-ny,q[2]*1.001f,0xff514a43,1);
-}
 static void face(float a[3],float b[3],float c[3],float d[3],uint32_t color){
     float p[4][3];float *q[4]={a,b,c,d};
     for(int i=0;i<4;i++){
@@ -297,27 +254,10 @@ static void face(float a[3],float b[3],float c[3],float d[3],uint32_t color){
       p[i][1]=q[i][1];p[i][2]=mesh_z-q[i][0]*mesh_s+q[i][2]*mesh_c;
     }
     quad(p[0],p[1],p[2],p[3],color);
-    if(material>=CAR0||material==GLASS){float dx=mesh_x-cam_x,dz=mesh_z-cam_z;if(dx*dx+dz*dz<900){ink_edge(p[0],p[1]);ink_edge(p[2],p[3]);}}
 }
-#define F(a,b,c,d,col) face((float[3])a,(float[3])b,(float[3])c,(float[3])d,col)
-static void panel(float x1,float x2,float y1,float y2,float z,uint32_t color){
-    float a[]={x1,y1,z},b[]={x2,y1,z},c[]={x1,y2,z},d[]={x2,y2,z};face(a,b,c,d,color);
-}
-static void rings(const Ring *r,int n,uint32_t color,int glass){
-    for(int i=0;i<n-1;i++){
-        Ring a=r[i],b=r[i+1];
-        float p[4][3]={{-a.w,a.base,a.z},{a.w,a.base,a.z},{-a.w*(glass?.91f:1),a.top,a.z},{a.w*(glass?.91f:1),a.top,a.z}};
-        float q[4][3]={{-b.w,b.base,b.z},{b.w,b.base,b.z},{-b.w*(glass?.91f:1),b.top,b.z},{b.w*(glass?.91f:1),b.top,b.z}};
-        face(p[0],q[0],p[2],q[2],glass?0xff344b59:shade(color,.72f));
-        face(p[1],q[1],p[3],q[3],glass?0xff496371:shade(color,.87f));
-        face(p[2],p[3],q[2],q[3],glass&&(i==0||i==n-2)?0xff263d4b:color);
-        if(i==0)face(p[0],p[1],p[2],p[3],shade(color,.8f));
-        if(i==n-2)face(q[0],q[1],q[2],q[3],shade(color,.9f));
-    }
-}
-static void wheel(float x,float z,float radius){
+static void wheel(float x,float z,float radius,int model){
     material=RUBBER;
-    int steps=hero?16:hypotf(mesh_x-cam_x,mesh_z-cam_z)<18?10:6;
+    int steps=hero?20:hypotf(mesh_x-cam_x,mesh_z-cam_z)<18?10:6;
     for(int i=0;i<steps;i++){
       float a=i*2*PI/steps,b=(i+1)*2*PI/steps;
       float ya=radius+radius*sinf(a),za=z+radius*cosf(a);
@@ -329,73 +269,44 @@ static void wheel(float x,float z,float radius){
       face(center,u,center,v,0xff303236);
       float h[]={outer+(x>0?.002f:-.002f),radius+(ya-radius)*.58f,z+(za-z)*.58f};
       float j[]={h[0],radius+(yb-radius)*.58f,z+(zb-z)*.58f};
-      material=METAL;center[0]=h[0];face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
+      material=METAL;center[0]=h[0];face(center,h,center,j,0xff252b37);
+      if(hero){
+          float cap=model==1?.72f:.30f;
+          float m[]={h[0],radius+(h[1]-radius)*cap,z+(h[2]-z)*cap};
+          float n[]={h[0],radius+(j[1]-radius)*cap,z+(j[2]-z)*cap};
+          float e[]={h[0],radius+(h[1]-radius)*.865f,z+(h[2]-z)*.865f};
+          float f[]={h[0],radius+(j[1]-radius)*.865f,z+(j[2]-z)*.865f};
+          face(h,j,e,f,0xffd9e5eb);
+          face(center,m,center,n,i<10?0xffdbe7ee:0xff97a2ab);
+          if(i%(model==0?2:4)==0)face(m,n,e,f,0xffb3c2cb);
+      }else face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
     }
 }
-typedef struct {float x,y,z,u,v;} AssetVertex;
-typedef struct {int material;AssetVertex p[3];} AssetTri;
-#include "gol_mesh.h"
-static void draw_gol(void){
-    static const int mats[]={CAR0,GLASS,RUBBER,METAL,METAL,METAL,METAL,RUBBER};
-    static const uint32_t colors[]={0xffff4931,0xff54869e,0xff363433,0xffa8a39a,0xff831429,0xffdc9436,0xffeee3bf,0xff393633};
-    for(unsigned i=0;i<sizeof(gol_mesh)/sizeof(gol_mesh[0]);i++){
-        const AssetTri *t=&gol_mesh[i];float p[3][3],q[3][3];
-        for(int j=0;j<3;j++){AssetVertex a=t->p[j];p[j][0]=mesh_x+a.x*mesh_c+a.z*mesh_s;p[j][1]=a.y;p[j][2]=mesh_z-a.x*mesh_s+a.z*mesh_c;}
-        float ax=p[1][0]-p[0][0],ay=p[1][1]-p[0][1],az=p[1][2]-p[0][2];
-        float bx=p[2][0]-p[0][0],by=p[2][1]-p[0][1],bz=p[2][2]-p[0][2];
-        float nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
-        float len=sqrtf(nx*nx+ny*ny+nz*nz);
-        float light=len>.00001f?.65f+.35f*fabsf((nx*.35f+ny*.85f+nz*.39f)/len):1;
-        uint32_t col=shade(hero&&braking&&t->material==4?0xffff7355:colors[t->material],t->material==4?1:light);material=mats[t->material];
-        if(project(p[0][0],p[0][1],p[0][2],q[0])&&project(p[1][0],p[1][1],p[1][2],q[1])&&project(p[2][0],p[2][1],p[2][2],q[2])){
-            use_material(material);
-            for(int j=0;j<3;j++)tv(q[j][0],q[j][1],q[j][2],t->p[j].u,t->p[j].v,col,j==2);
-        }else quad(p[0],p[1],p[2],p[2],col);
-    }
-}
+typedef struct {uint32_t color; int16_t mm[4][3];} BodyFace;
+#include "fleet.h"
 static void car(float x,float z,float angle,int model){
     mesh_x=x;mesh_z=z;mesh_s=sinf(angle);mesh_c=cosf(angle);
-    material=ROAD;
-    float a[]={-1.02f,.025f,-2.18f},b[]={1.02f,.025f,-2.18f},c[]={-1.02f,.025f,2.18f},d[]={1.02f,.025f,2.18f};face(a,b,c,d,0xff393647);
-    if(model==0 && (hero || hypotf(x-cam_x,z-cam_z)<35)){draw_gol();
-        if(hero){
-            material=METAL;
-            panel(-.78f,.78f,.585f,.82f,-2.045f,0xff191c2a);
-            panel(-.76f,.76f,.795f,.817f,-2.064f,0xffffad73);
-            panel(-.80f,.80f,.44f,.465f,-2.126f,0xffcd3833);
-            panel(-.18f,.18f,.595f,.617f,-2.074f,0xff454258);
-            panel(-.77f,.77f,1.02f,1.08f,-1.74f,0xff1a2131);
-            panel(-.74f,.74f,1.08f,1.094f,-1.74f,0xffff8562);
-            for(int side=-1;side<=1;side+=2){
-                float x=.55f*side;
-                panel(x-.2f,x+.2f,.695f,.747f,-2.065f,braking?0xffffe7ad:0xffff463d);
-                panel(x-.02f,x+.02f,.602f,.79f,-2.069f,0xff411e2e);
-                panel(x-.2f,x+.2f,.655f,.671f,-2.068f,0xff331627);
-            }
-            panel(-.63f,-.47f,.24f,.34f,-2.13f,0xff191828);
-        }
-        for(int side=-1;side<=1;side+=2){wheel(side*.88f,-1.25f,.34f);wheel(side*.88f,1.28f,.34f);}return;}
-    uint32_t color=palette[model];
-    material=CAR0+model;rings(bodies[model],6,color,0);material=GLASS;rings(cabins[model],4,color,1);material=METAL;
-    Ring rear=bodies[model][0],front=bodies[model][5];
-    float rz=rear.z-.015f,fz=front.z+.015f;
-    panel(-rear.w,rear.w,.40f,.53f,rz,0xff25282a);
-    panel(-front.w,front.w,.40f,.52f,fz,0xff25282a);
-    panel(-.19f,.19f,.56f,.67f,rz-.004f,0xffdeded1);
-    panel(-.25f,.25f,.56f,.67f,fz+.004f,0xff20252a);
-    float lamp=model==0?.30f:model==1?.13f:.23f;
-    for(int side=-1;side<=1;side+=2){
-      float cx=side*(rear.w-lamp*.55f);
-      panel(cx-lamp*.5f,cx+lamp*.5f,.68f,model==1?.79f:.84f,rz-.008f,hero&&braking?0xffff7355:0xffc92d25);
-      panel(cx-lamp*.5f,cx+lamp*.5f,.64f,.68f,rz-.009f,0xffe8a43d);
-      cx=side*(front.w-lamp*.55f);
-      panel(cx-lamp*.5f,cx+lamp*.5f,.65f,.77f,fz+.008f,0xfff5edbd);
-      wheel(side*bodies[model][2].w, rear.z+.66f,.32f);
-      wheel(side*bodies[model][3].w, front.z-.66f,.32f);
+    float dx=x-cam_x,dz=z-cam_z;
+    float dist=dx*dx+dz*dz;
+    if(!hero && fabsf(dx*cos_dir-dz*sin_dir)>.8f*(dx*sin_dir+dz*cos_dir)+3)return;
+    int index=model+(!hero && dist>225?6:0);
+    float a[]={-.90f,.025f,-2},b[]={.90f,.025f,-2},c[]={-.90f,.025f,2},d[]={.90f,.025f,2};
+    material=ROAD;face(a,b,c,d,0xff393647);
+    material=CAR0+model;
+    for(int i=ranges[index];i<ranges[index+1];i++){
+        const BodyFace *f=&panels[i];
+        float p[4][3];
+        for(int j=0;j<4;j++)for(int k=0;k<3;k++)p[j][k]=f->mm[j][k]*.001f;
+        uint32_t col=f->color;
+        if(hero && braking && col==0xffd21526u)col=0xffff8362;
+        face(p[0],p[1],p[2],p[3],col);
+    }
+    if(dist<2500)for(int side=-1;side<=1;side+=2){
+        wheel(side*wheels[model][0],wheels[model][1],.315f,model);
+        wheel(side*wheels[model][0],wheels[model][2],.315f,model);
     }
 }
-#undef F
-/* Track-local scenery coordinates: lateral, height, longitudinal. */
+
 static float scene_x,scene_z,scene_s,scene_c;
 static void scene_origin(int i){
     float heading;sample((float)i,&scene_x,&scene_z,&heading);

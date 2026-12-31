@@ -8,8 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Convert editable mesh
-        run: python3 tools/mesh.py assets/gol_gts.obj src/gol_mesh.h
+      - name: Generate six vehicle meshes
+        run: python3 tools/fleet.py src/fleet.h
       - name: Build ELF
         run: docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src einsteinx2/dcdev-kos-toolchain:gcc-9 make
       - name: Upload ELF
@@ -23,7 +23,7 @@ jobs:
           sudo apt-get install -y libpng-dev
           git clone --depth 1 https://github.com/KallistiOS/KallistiOS.git /tmp/kos
           make -C /tmp/kos/utils/makeip
-          /tmp/kos/utils/makeip/makeip -g "BRASIL GT" -c "Momentum Lab" -e V0.900 IP.BIN
+          /tmp/kos/utils/makeip/makeip -g "BRASIL GT" -c "Momentum Lab" -e V0.910 IP.BIN
       - name: Generate original audio assets
         run: python3 tools/audio.py
       - name: Package selfboot CDI
@@ -32,16 +32,16 @@ jobs:
             mkdir -p disc
             /opt/toolchains/dc/sh-elf/bin/sh-elf-objcopy -O binary Brasil-GT.elf game.bin
             scramble game.bin disc/1ST_READ.BIN
-            printf "Hardware ID   : SEGA SEGAKATANA\nMaker ID      : SEGA ENTERPRISES\nDevice Info   : 0000 CD-ROM1/1\nArea Symbols  : JUE\nPeripherals   : E000F10\nProduct No    : T0000\nVersion       : V0.900\nRelease Date  : 20261231\nBoot Filename : 1ST_READ.BIN\nSW Maker Name : Momentum Lab\nGame Title    : BRASIL GT\n" > ip.txt
+            printf "Hardware ID   : SEGA SEGAKATANA\nMaker ID      : SEGA ENTERPRISES\nDevice Info   : 0000 CD-ROM1/1\nArea Symbols  : JUE\nPeripherals   : E000F10\nProduct No    : T0000\nVersion       : V0.910\nRelease Date  : 20261231\nBoot Filename : 1ST_READ.BIN\nSW Maker Name : Momentum Lab\nGame Title    : BRASIL GT\n" > ip.txt
             test "$(wc -c < IP.BIN)" -eq 32768
             mkisofs -C 0,11702 -V BRASIL_GT -G IP.BIN -l -o Brasil-GT.iso disc
-            TERM=xterm cdi4dc Brasil-GT.iso Brasil-GT-0.9.0.cdi
-            test -s Brasil-GT-0.9.0.cdi
+            TERM=xterm cdi4dc Brasil-GT.iso Brasil-GT-0.9.1.cdi
+            test -s Brasil-GT-0.9.1.cdi
           '
       - name: Upload bootable image
         uses: actions/upload-artifact@v4
         with:
           name: brasil-gt-cdi
-          path: Brasil-GT-0.9.0.cdi
+          path: Brasil-GT-0.9.1.cdi
           if-no-files-found: error
 

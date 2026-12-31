@@ -41,8 +41,9 @@ static void rect(float x,float y,float w,float h,uint32_t col) {
 static void init_track(void) {
     for(int i=0;i<TRACK;i++) {
         float t=(2*PI*i)/TRACK;
-        tx[i]=150*cosf(t)+18*cosf(2*t);
-        tz[i]=90*sinf(t)+12*sinf(3*t);
+        /* Rounded triangular speedway with a long main straight. */
+        tx[i]=175*cosf(t)+29*cosf(2*t);
+        tz[i]=105*sinf(t)-14*sinf(2*t)+8*sinf(3*t);
     }
     for(int i=0;i<TRACK;i++) {
         int a=(i+1)%TRACK,b=(i+TRACK-1)%TRACK;
@@ -178,6 +179,76 @@ static void car(float x,float z,float angle,int model){
     }
 }
 #undef F
+/* Track-local scenery coordinates: lateral, height, longitudinal. */
+static float scene_x,scene_z,scene_s,scene_c;
+static void scene_origin(int i){
+    float heading;sample((float)i,&scene_x,&scene_z,&heading);
+    scene_s=sinf(heading);scene_c=cosf(heading);
+}
+static void scenery_face(float a[3],float b[3],float c[3],float d[3],uint32_t col){
+    float p[4][3];float *q[]={a,b,c,d};
+    for(int j=0;j<4;j++){p[j][0]=scene_x+q[j][0]*scene_c+q[j][2]*scene_s;
+      p[j][1]=q[j][1];p[j][2]=scene_z-q[j][0]*scene_s+q[j][2]*scene_c;}
+    quad(p[0],p[1],p[2],p[3],col);
+}
+static void block(float l,float r,float b,float t,float z0,float z1,uint32_t col){
+    float p[8][3]={{l,b,z0},{r,b,z0},{l,t,z0},{r,t,z0},{l,b,z1},{r,b,z1},{l,t,z1},{r,t,z1}};
+    scenery_face(p[0],p[1],p[2],p[3],col);
+    scenery_face(p[4],p[5],p[6],p[7],col);
+    scenery_face(p[0],p[4],p[2],p[6],col);
+    scenery_face(p[1],p[5],p[3],p[7],col);
+    scenery_face(p[2],p[3],p[6],p[7],col);
+}
+static void tree(float x,float z){
+    block(x-.22f,x+.22f,0,2,z-.22f,z+.22f,0xff72543b);
+    float a[]={x-1.7f,1.4f,z},b[]={x+1.7f,1.4f,z},c[]={x,5.6f,z};
+    scenery_face(a,b,c,c,0xff2f6639);
+    float d[]={x,1.4f,z-1.7f},e[]={x,1.4f,z+1.7f};
+    scenery_face(d,e,c,c,0xff3c8244);
+}
+static void scenery(int i){
+    scene_origin(i);
+    if(i%4==0 && (i<20||i>112)){
+        for(int j=0;j<4;j++)
+            block(-13-j*1.6f,-11.4f-j*1.6f,0,1.1f+j*.9f,-5,5,
+                  j%2?0xffc4c8cb:0xff54779a);
+        block(-19,-11,5.2f,5.45f,-5,5,0xffe6e4dc);
+        block(-18.7f,-18.4f,0,5.2f,-4.7f,-4.4f,0xff747e85);
+    }
+    if(i%4==0 && i<20){
+        block(12,20,0,3.4f,-5,5,0xffc5c7c3);
+        block(11.95f,12.05f,.2f,2.6f,-4,4,0xff35424a);
+        block(11.5f,20.5f,3.4f,3.8f,-5.2f,5.2f,0xffc43a35);
+    }
+    if(i%6==0 && i>24 && i<110){
+        tree(17+(i%3)*3,0);tree(-17,2);
+    }
+    if(i%8==0 && i>=40 && i<=88){
+        float a[]={-26,0,-12},b[]={-48,0,0},c[]={-37,19+(i%3)*5,0},d[]={-26,0,12};
+        scenery_face(a,b,c,c,0xff807d6d);scenery_face(b,d,c,c,0xff666d60);
+        scenery_face(a,d,c,c,0xff96917d);
+    }
+    if(i>=58 && i<=66 && i%2==0){
+        block(-12,-10.3f,0,6,-4,4,0xff777c80);
+        block(10.3f,12,0,6,-4,4,0xff777c80);
+        block(-12,12,5.8f,6.5f,-4,4,0xff62696f);
+    }
+    if(i%16==0 && i>20){
+        block(11.5f,11.8f,0,3.5f,-2.8f,-2.5f,0xff62696e);
+        block(11.5f,11.8f,0,3.5f,2.5f,2.8f,0xff62696e);
+        block(11.3f,11.6f,2,4,-3,3,(i%32)?0xff176a45:0xffd4a72b);
+    }
+    if(i==0){
+        block(-10.5f,-10.1f,0,6,-.4f,.4f,0xffa9b0b6);
+        block(10.1f,10.5f,0,6,-.4f,.4f,0xffa9b0b6);
+        block(-10.5f,10.5f,5,6,-.5f,.5f,0xff183e60);
+        for(int j=0;j<10;j++)for(int k=0;k<2;k++){
+            float x=-8+j*1.6f,z=k*.7f;
+            float a[]={x,.015f,z},b[]={x+1.6f,.015f,z},c[]={x,.015f,z+.7f},d[]={x+1.6f,.015f,z+.7f};
+            scenery_face(a,b,c,d,(j+k)%2?0xff222222:0xffeeeeee);
+        }
+    }
+}
 static void reset(void) {
     progress=0; sideways=0;velocity=0;fuel=100;nitro=3;
     lap=0;started=0;finished=0;turbo_left=0; lateral_speed=0; steer=0; impact=0; reset_rivals();
@@ -263,6 +334,10 @@ int main(int argc,char **argv) {
         v(0,235,0.00001f,0xff487b37,0);v(640,235,0.00001f,0xff487b37,0);
         v(0,480,0.00001f,0xff487b37,0);v(640,480,0.00001f,0xff487b37,1);
         for(int i=0;i<TRACK;i++) {
+            float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
+            if(dx*dx+dz*dz>220.0f*220.0f)continue;
+            if(dx*sin_dir+dz*cos_dir < -30)continue;
+            scenery(i);
             strip(i,-10.1f,-9,0xff73777a);
             strip(i,9,10.1f,0xff73777a);
             strip(i,-8,8,(i&1)?0xff45484c:0xff494c50);
@@ -275,7 +350,9 @@ int main(int argc,char **argv) {
             float ax,az,aa;
             sample(rivals[k],&ax,&az,&aa);
             float off=(k%3-1)*4;
-            car(ax+off*cosf(aa),az-off*sinf(aa),aa,k%6);
+            float dx=ax-cam_x,dz=az-cam_z;
+            if(dx*dx+dz*dz<140*140 && dx*sin_dir+dz*cos_dir>0)
+                car(ax+off*cosf(aa),az-off*sinf(aa),aa,k%6);
         }
         car(x,z,dir+steer*0.12f,selected);
         if(impact>0)rect(0,0,640,5,0xffe64432);

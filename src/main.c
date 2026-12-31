@@ -145,27 +145,55 @@ static int project(float x,float y,float z,float *out) {
     out[2]=1.0f/depth;
     return 1;
 }
-static void quad(float *a,float *b,float *c,float *d,uint32_t col) {
-    float q[4][3];
-    if(!project(a[0],a[1],a[2],q[0]) ||
-       !project(b[0],b[1],b[2],q[1]) ||
-       !project(c[0],c[1],c[2],q[2]) ||
-       !project(d[0],d[1],d[2],q[3])) return;
-    if(pencil_textures[material]){
-        float u=fmaxf(.12f,sqrtf((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2]))*.65f);
-        float vv=fmaxf(.12f,sqrtf((c[0]-a[0])*(c[0]-a[0])+(c[1]-a[1])*(c[1]-a[1])+(c[2]-a[2])*(c[2]-a[2]))*.65f);
-        use_material(material);
-        tv(q[0][0],q[0][1],q[0][2],0,0,col,0);
-        tv(q[1][0],q[1][1],q[1][2],u,0,col,0);
-        tv(q[2][0],q[2][1],q[2][2],0,vv,col,0);
-        tv(q[3][0],q[3][1],q[3][2],u,vv,col,1);
+typedef struct {float x,y,z,u,vv;} ClipVertex;
+static float edge_length(float *a,float *b){
+    float x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
+    return sqrtf(x*x+y*y+z*z);
+}
+static void emit_clip(ClipVertex p,uint32_t col,int end,int textured){
+    float iz=1.0f/p.z;
+    float x=320+405*p.x*iz,y=235+405*p.y*iz;
+    if(textured)tv(x,y,iz,p.u,p.vv,col,end);
+    else v(x,y,iz,col,end);
+}
+static void quad(float *a,float *b,float *c,float *d,uint32_t col){
+    float *points[4]={a,b,d,c};
+    ClipVertex in[4],out[8];
+    float u=fmaxf(.12f,edge_length(a,b)*.65f);
+    float vv=fmaxf(.12f,edge_length(a,c)*.65f);
+    float us[4]={0,u,u,0},vs[4]={0,0,vv,vv};
+    int inside=0;
+    const float near_z=.5f;
+    for(int i=0;i<4;i++){
+        float dx=points[i][0]-cam_x,dz=points[i][2]-cam_z;
+        in[i]=(ClipVertex){dx*cos_dir-dz*sin_dir,camera_height-points[i][1],
+                          dx*sin_dir+dz*cos_dir,us[i],vs[i]};
+        inside+=in[i].z>=near_z;
+    }
+    if(!inside)return;
+    int textured=pencil_textures[material]!=NULL;
+    if(textured)use_material(material);else use_flat();
+    if(inside==4){
+        emit_clip(in[0],col,0,textured);emit_clip(in[1],col,0,textured);
+        emit_clip(in[3],col,0,textured);emit_clip(in[2],col,1,textured);
         return;
     }
-    use_flat();
-    v(q[0][0],q[0][1],q[0][2],col,0);
-    v(q[1][0],q[1][1],q[1][2],col,0);
-    v(q[2][0],q[2][1],q[2][2],col,0);
-    v(q[3][0],q[3][1],q[3][2],col,1);
+    int n=0;
+    for(int i=0;i<4;i++){
+        ClipVertex p=in[(i+3)%4],q=in[i];
+        int pin=p.z>=near_z,qin=q.z>=near_z;
+        if(pin!=qin){
+            float t=(near_z-p.z)/(q.z-p.z);
+            out[n++]=(ClipVertex){p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t,near_z,
+                                 p.u+(q.u-p.u)*t,p.vv+(q.vv-p.vv)*t};
+        }
+        if(qin)out[n++]=q;
+    }
+    for(int i=1;i+1<n;i++){
+        emit_clip(out[0],col,0,textured);
+        emit_clip(out[i],col,0,textured);
+        emit_clip(out[i+1],col,1,textured);
+    }
 }
 static void strip(int i,float l,float r,uint32_t col) {
     material=ROAD;

@@ -300,8 +300,8 @@ static void rings(const Ring *r,int n,uint32_t color,int glass){
 }
 static void wheel(float x,float z,float radius){
     material=RUBBER;
-    for(int i=0;i<8;i++){
-      float a=i*PI/4,b=(i+1)*PI/4;
+    for(int i=0;i<16;i++){
+      float a=i*PI/8,b=(i+1)*PI/8;
       float ya=radius+radius*sinf(a),za=z+radius*cosf(a);
       float yb=radius+radius*sinf(b),zb=z+radius*cosf(b);
       float p[]={x-.12f,ya,za},q[]={x+.12f,ya,za},r[]={x-.12f,yb,zb},t[]={x+.12f,yb,zb};
@@ -314,8 +314,32 @@ static void wheel(float x,float z,float radius){
       material=METAL;center[0]=h[0];face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
     }
 }
+typedef struct {float x,y,z,u,v;} AssetVertex;
+typedef struct {int material;AssetVertex p[3];} AssetTri;
+#include "gol_mesh.h"
+static void draw_gol(void){
+    static const int mats[]={CAR0,GLASS,RUBBER,METAL,METAL,METAL,METAL,RUBBER};
+    static const uint32_t colors[]={0xffbc514b,0xff465b68,0xff363433,0xffa8a39a,0xffb82d28,0xffdc9436,0xffeee3bf,0xff393633};
+    for(unsigned i=0;i<sizeof(gol_mesh)/sizeof(gol_mesh[0]);i++){
+        const AssetTri *t=&gol_mesh[i];float p[3][3],q[3][3];
+        for(int j=0;j<3;j++){AssetVertex a=t->p[j];p[j][0]=mesh_x+a.x*mesh_c+a.z*mesh_s;p[j][1]=a.y;p[j][2]=mesh_z-a.x*mesh_s+a.z*mesh_c;}
+        float ax=p[1][0]-p[0][0],ay=p[1][1]-p[0][1],az=p[1][2]-p[0][2];
+        float bx=p[2][0]-p[0][0],by=p[2][1]-p[0][1],bz=p[2][2]-p[0][2];
+        float nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+        float len=sqrtf(nx*nx+ny*ny+nz*nz);
+        float light=len>.00001f?.65f+.35f*fabsf((nx*.35f+ny*.85f+nz*.39f)/len):1;
+        uint32_t col=shade(colors[t->material],light);material=mats[t->material];
+        if(project(p[0][0],p[0][1],p[0][2],q[0])&&project(p[1][0],p[1][1],p[1][2],q[1])&&project(p[2][0],p[2][1],p[2][2],q[2])){
+            use_material(material);
+            for(int j=0;j<3;j++)tv(q[j][0],q[j][1],q[j][2],t->p[j].u,t->p[j].v,col,j==2);
+        }else quad(p[0],p[1],p[2],p[2],col);
+    }
+}
 static void car(float x,float z,float angle,int model){
     mesh_x=x;mesh_z=z;mesh_s=sinf(angle);mesh_c=cosf(angle);
+    material=ROAD;
+    float a[]={-1.02f,.025f,-2.18f},b[]={1.02f,.025f,-2.18f},c[]={-1.02f,.025f,2.18f},d[]={1.02f,.025f,2.18f};face(a,b,c,d,0xff454440);
+    if(model==0){draw_gol();for(int side=-1;side<=1;side+=2){wheel(side*.88f,-1.25f,.34f);wheel(side*.88f,1.28f,.34f);}return;}
     uint32_t color=palette[model];
     material=CAR0+model;rings(bodies[model],6,color,0);material=GLASS;rings(cabins[model],4,color,1);material=METAL;
     Ring rear=bodies[model][0],front=bodies[model][5];

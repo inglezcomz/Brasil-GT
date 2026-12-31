@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2 — Continuous road
+- Camera-space near-plane polygon clipping with interpolated texture coordinates.
+- Preserve visible portions of road, barriers and scenery; fast path for fully visible quads.
+- CDI 0.5.2; visual validation pending.
+
 ## 0.5.1 — Timing fix
 - Fixed 60 Hz simulation driven by KOS microsecond timer, independent of render FPS.
 - Buffered controller press events, fixed-step camera and AI, bounded catch-up after stalls.

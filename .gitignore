@@ -1,0 +1,7 @@
+*.o
+*.elf
+*.bin
+*.cdi
+*.gdi
+*.iso
+.DS_Store

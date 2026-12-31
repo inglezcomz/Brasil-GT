@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — Production pipeline preview
+- Editable OBJ mesh with UV coordinates and material slots, converted at build time.
+- First Gol GTS body study, directional face shading, higher-resolution wheels and simple contact shadows.
+- Existing procedural textures, other cars and circuit remain provisional; not a finished vertical slice.
+- CDI 0.8.0; emulator and hardware validation pending.
+
 ## 0.7.0 — Arcade presentation (includes 0.6.0)
 - Portuguese title, garage selection, race results and bitmap lettering.
 - Speed, fuel, nitro, rank, lap, elapsed time and FPS HUD.

@@ -33,13 +33,14 @@ static float progress=0, sideways=0, velocity=0, fuel=100, turbo_left=0;
 static float cam_x, cam_z, sin_dir, cos_dir;
 static float player_x,player_z,player_heading,cam_heading;
 static int lap_gate=0;
+static float travel_heading, rival_lane[11], rival_speed[11];
 static int selected=0, started=0, finished=0, lap=0, nitro=3;
 static float rivals[11], lateral_speed=0, steer=0, camera_height=4;
 static int camera=0, impact=0;
 static const float grip[6]={0.85f,0.65f,0.95f,1.0f,0.92f,0.88f};
 static float clamp(float v,float lo,float hi){return fmaxf(lo,fminf(hi,v));}
 static float segment_length(int i){return hypotf(tx[(i+1)%TRACK]-tx[i],tz[(i+1)%TRACK]-tz[i]);}
-static void reset_rivals(void){for(int k=0;k<11;k++)rivals[k]=TRACK-4-k*1.5f;}
+static void reset_rivals(void){for(int k=0;k<11;k++){rivals[k]=TRACK-4-k*1.5f;rival_lane[k]=(k%3-1)*4;rival_speed[k]=0;}}
 
 static void v(float x,float y,float z,uint32_t c,int end) {
     pvr_vertex_t pt; memset(&pt,0,sizeof(pt));
@@ -121,7 +122,7 @@ static void sample(float p,float *x,float *z,float *heading) {
 }
 static float angle_wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
 static void place_player(void){
-    sample(0,&player_x,&player_z,&player_heading);cam_heading=player_heading;lap_gate=0;
+    sample(0,&player_x,&player_z,&player_heading);cam_heading=player_heading;travel_heading=player_heading;lap_gate=0;
 }
 static void nearest_track(float x,float z,float *p,float *off,float *heading){
     float best=1e30f;
@@ -399,12 +400,18 @@ int main(int argc,char **argv) {
             if(fabsf(input)<0.12f)input=0;
             if(buttons & CONT_DPAD_LEFT)input=-1;
             if(buttons & CONT_DPAD_RIGHT)input=1;
-            steer+=(input-steer)*0.18f;
+            steer+=(input-steer)*(fabsf(input)<.01f?.42f:.32f);
             float old_progress=progress;
-            float turn_rate=steer*grip[selected]*1.65f*clamp(velocity/12,0,1)/(1+velocity*.009f);
+            float speed_ratio=clamp(velocity/top_speed[selected],0,1.3f);
+            float drift=clamp(brake*1.4f+fabsf(steer)*speed_ratio*.35f,0,1);
+            float turn_rate=steer*(.85f+.15f*grip[selected])*clamp(velocity/8,0,1)
+                *(1.55f+speed_ratio*1.25f+drift*.55f);
+            if(fabsf(input)<.01f && fabsf(steer)<.025f)steer=0;
             player_heading=angle_wrap(player_heading+turn_rate/60);
-            player_x+=sinf(player_heading)*velocity/60;
-            player_z+=cosf(player_heading)*velocity/60;
+            travel_heading=angle_wrap(travel_heading+angle_wrap(player_heading-travel_heading)*(.38f-drift*.16f));
+            player_x+=sinf(travel_heading)*velocity/60;
+            player_z+=cosf(travel_heading)*velocity/60;
+            velocity*=1.0f-fabsf(steer)*speed_ratio*(.0015f+drift*.002f);
             float track_heading;
             nearest_track(player_x,player_z,&progress,&sideways,&track_heading);
             if(fabsf(sideways)>7.0f)velocity*=.987f;
@@ -413,7 +420,7 @@ int main(int argc,char **argv) {
                 player_x-=excess*cosf(track_heading);
                 player_z+=excess*sinf(track_heading);
                 sideways=clamp(sideways,-9.1f,9.1f);
-                if(impact==0){velocity*=.45f;impact=18;}
+                if(impact==0){velocity*=.60f;impact=18;}else velocity*=.96f;
             }
             if(progress>TRACK*.4f && progress<TRACK*.6f)lap_gate=1;
             if(old_progress>TRACK-5 && progress<5 && lap_gate &&
@@ -423,13 +430,26 @@ int main(int argc,char **argv) {
             fuel=fmaxf(0,fuel-gas*0.012f);
             if(progress<10 && sideways>6 && velocity<8) fuel=fminf(100,fuel+0.5f);
             for(int k=0;k<11;k++) {
-                rivals[k]+=(36.0f+k*1.5f)/(60*segment_length((int)rivals[k]));
+                float ax,az,h0,bx,bz,h1;
+                sample(rivals[k],&ax,&az,&h0);
+                sample(fmodf(rivals[k]+3,TRACK),&bx,&bz,&h1);
+                float desired=(42.0f+k*1.1f)/(1+fabsf(angle_wrap(h1-h0))*1.7f);
+                float lane_target=(k%3-1)*3.6f;
+                for(int j=0;j<11;j++)if(j!=k){
+                    float gap=rivals[j]-rivals[k];if(gap<0)gap+=TRACK;
+                    if(gap<2.4f && fabsf(rival_lane[j]-rival_lane[k])<2.2f){
+                        lane_target=rival_lane[k]>0?-3.6f:3.6f;desired*=.85f;
+                    }
+                }
+                rival_lane[k]+=(lane_target-rival_lane[k])*.018f;
+                rival_speed[k]+=(desired-rival_speed[k])*.025f;
+                rivals[k]+=rival_speed[k]/(60*segment_length((int)rivals[k]));
                 if(rivals[k]>=TRACK)rivals[k]-=TRACK;
                 float delta=rivals[k]-progress;
                 if(delta>TRACK/2)delta-=TRACK;
                 if(delta<-TRACK/2)delta+=TRACK;
                 float longitudinal=delta*len;
-                float off=(k%3-1)*4;
+                float off=rival_lane[k];
                 if(fabsf(longitudinal)<4.1f && fabsf(sideways-off)<1.9f){
                     if(impact==0){velocity*=0.72f;impact=18;}
                     float newoff=clamp(off+(sideways>=off?1.95f:-1.95f),-9.1f,9.1f);
@@ -455,9 +475,9 @@ int main(int argc,char **argv) {
         material=GRASS;paper_rect(0,235,640,245,.00002f,0xffa9b985);
         for(int i=0;i<TRACK;i++) {
             float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
-            if(dx*dx+dz*dz>220.0f*220.0f)continue;
+            if(dx*dx+dz*dz>180.0f*180.0f)continue;
             if(dx*sin_dir+dz*cos_dir < -30)continue;
-            scenery(i);
+            if(dx*dx+dz*dz<135.0f*135.0f)scenery(i);
             strip(i,-10.1f,-9,0xff73777a);
             strip(i,9,10.1f,0xff73777a);
             strip(i,-8,8,(i&1)?0xff77777a:0xff7c7b7b);
@@ -469,7 +489,7 @@ int main(int argc,char **argv) {
         for(int k=0;k<11;k++) {
             float ax,az,aa;
             sample(rivals[k],&ax,&az,&aa);
-            float off=(k%3-1)*4;
+            float off=rival_lane[k];
             float dx=ax-cam_x,dz=az-cam_z;
             if(dx*dx+dz*dz<140*140 && dx*sin_dir+dz*cos_dir>0)
                 car(ax+off*cosf(aa),az-off*sinf(aa),aa,k%6);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5 — Graphite & independent steering (includes 0.4.4)
+- Player world-space position and independent heading; neutral steering no longer follows track curvature.
+- Nearest-track projection for wall contact, lap progress and rival collision; checkpoint gate for laps.
+- Smoothed chase camera, graphite edges on nearby car body/glass, paper HUD panels and simple impact/nitro strokes.
+- CDI 0.4.5; handling and visual validation pending.
+
 ## 0.4.3 — Colored Pencil World (includes 0.4.2)
 - Six distinct procedural body textures, separate glass, rubber and metal finishes.
 - Dedicated paper, graphite road, grass, rock and concrete textures.

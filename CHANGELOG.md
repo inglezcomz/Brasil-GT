@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 — Timing fix
+- Fixed 60 Hz simulation driven by KOS microsecond timer, independent of render FPS.
+- Buffered controller press events, fixed-step camera and AI, bounded catch-up after stalls.
+- CDI 0.5.1; emulator validation pending.
+
 ## 0.5.0 — Arcade handling & rivals
 - Stronger high-speed steering, quicker input response, separate travel heading and brake-assisted drift.
 - Rival acceleration, curvature-dependent speed and lane changes for overtaking.

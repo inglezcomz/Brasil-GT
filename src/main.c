@@ -11,10 +11,12 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define TRACK 128
 #define PI 3.14159265358979323846f
 static float tx[TRACK], tz[TRACK], nx[TRACK], nz[TRACK];
-static pvr_poly_hdr_t header;
+static pvr_poly_hdr_t header, pencil_header;
+static pvr_ptr_t pencil_tex;
+static uint16_t pencil_pixels[64*64] __attribute__((aligned(32)));
 static uint32_t palette[6] = {
-    0xffb82830, 0xff286eb7, 0xffe9b522,
-    0xffa7b5c0, 0xffe8e8df, 0xff34814a
+    0xffbc514b, 0xff5185b3, 0xffdfb94d,
+    0xffa5adb0, 0xffe8dfce, 0xff608c59
 };
 static const float top_speed[6] = {60, 46, 55, 49, 57, 52};
 static const float acceleration[6] = {11, 8, 10, 12, 11, 9};
@@ -33,6 +35,41 @@ static void v(float x,float y,float z,uint32_t c,int end) {
     pt.flags=end ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
     pt.x=x;pt.y=y;pt.z=z;pt.argb=c;
     pvr_prim(&pt,sizeof(pt));
+}
+/* Opaque RGB565 paper/pencil modulation; generated once, no external assets. */
+static void init_pencil(void){
+    uint32_t rng=0x7351a91u;
+    for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+        rng=rng*1664525u+1013904223u;
+        int grain=(rng>>24)&31;
+        int hatch=((x+2*y+(grain>>3))%11<2)?35:0;
+        int cross=((2*x-y+64)%17==0)?18:0;
+        int value=255-grain-hatch-cross;
+        if((rng&31)==0)value=255;
+        pencil_pixels[y*64+x]=((value>>3)<<11)|((value>>2)<<5)|(value>>3);
+    }
+    pencil_tex=pvr_mem_malloc(sizeof(pencil_pixels));
+    if(!pencil_tex)return;
+    pvr_txr_load(pencil_pixels,pencil_tex,sizeof(pencil_pixels));
+    pvr_poly_cxt_t ctx;
+    pvr_poly_cxt_txr(&ctx,PVR_LIST_OP_POLY,PVR_TXRFMT_RGB565|PVR_TXRFMT_NONTWIDDLED,
+                     64,64,pencil_tex,PVR_FILTER_BILINEAR);
+    ctx.gen.culling=PVR_CULLING_NONE;
+    ctx.txr.env=PVR_TXRENV_MODULATE;
+    pvr_poly_compile(&pencil_header,&ctx);
+}
+static void tv(float x,float y,float z,float u,float vv,uint32_t col,int end){
+    pvr_vertex_t pt;memset(&pt,0,sizeof(pt));
+    pt.flags=end?PVR_CMD_VERTEX_EOL:PVR_CMD_VERTEX;
+    pt.x=x;pt.y=y;pt.z=z;pt.u=u;pt.v=vv;pt.argb=col;
+    pvr_prim(&pt,sizeof(pt));
+}
+static void paper_rect(float x,float y,float w,float h,float depth,uint32_t col){
+    if(!pencil_tex)return;
+    pvr_prim(&pencil_header,sizeof(pencil_header));
+    tv(x,y,depth,0,0,col,0);tv(x+w,y,depth,w/64,0,col,0);
+    tv(x,y+h,depth,0,h/64,col,0);tv(x+w,y+h,depth,w/64,h/64,col,1);
+    pvr_prim(&header,sizeof(header));
 }
 static void rect(float x,float y,float w,float h,uint32_t col) {
     v(x,y,0.95f,col,0);v(x+w,y,0.95f,col,0);
@@ -74,6 +111,17 @@ static void quad(float *a,float *b,float *c,float *d,uint32_t col) {
        !project(b[0],b[1],b[2],q[1]) ||
        !project(c[0],c[1],c[2],q[2]) ||
        !project(d[0],d[1],d[2],q[3])) return;
+    if(pencil_tex){
+        float u=fmaxf(.12f,sqrtf((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2]))*.65f);
+        float vv=fmaxf(.12f,sqrtf((c[0]-a[0])*(c[0]-a[0])+(c[1]-a[1])*(c[1]-a[1])+(c[2]-a[2])*(c[2]-a[2]))*.65f);
+        pvr_prim(&pencil_header,sizeof(pencil_header));
+        tv(q[0][0],q[0][1],q[0][2],0,0,col,0);
+        tv(q[1][0],q[1][1],q[1][2],u,0,col,0);
+        tv(q[2][0],q[2][1],q[2][2],0,vv,col,0);
+        tv(q[3][0],q[3][1],q[3][2],u,vv,col,1);
+        pvr_prim(&header,sizeof(header));
+        return;
+    }
     v(q[0][0],q[0][1],q[0][2],col,0);
     v(q[1][0],q[1][1],q[1][2],col,0);
     v(q[2][0],q[2][1],q[2][2],col,0);
@@ -260,6 +308,7 @@ int main(int argc,char **argv) {
     pvr_poly_cxt_col(&ctx,PVR_LIST_OP_POLY);
     ctx.gen.culling=PVR_CULLING_NONE;
     pvr_poly_compile(&header,&ctx);
+    init_pencil();
     init_track();
     reset_rivals();
     uint32_t previous=0;
@@ -329,10 +378,12 @@ int main(int argc,char **argv) {
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
         pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
         pvr_prim(&header,sizeof(header));
-        v(0,0,0.00001f,0xff70b9e9,0);v(640,0,0.00001f,0xff70b9e9,0);
-        v(0,235,0.00001f,0xff70b9e9,0);v(640,235,0.00001f,0xff70b9e9,1);
-        v(0,235,0.00001f,0xff487b37,0);v(640,235,0.00001f,0xff487b37,0);
-        v(0,480,0.00001f,0xff487b37,0);v(640,480,0.00001f,0xff487b37,1);
+        v(0,0,0.00001f,0xffd8e5e6,0);v(640,0,0.00001f,0xffd8e5e6,0);
+        v(0,235,0.00001f,0xffd8e5e6,0);v(640,235,0.00001f,0xffd8e5e6,1);
+        v(0,235,0.00001f,0xffa0b17a,0);v(640,235,0.00001f,0xffa0b17a,0);
+        v(0,480,0.00001f,0xffa0b17a,0);v(640,480,0.00001f,0xffa0b17a,1);
+        paper_rect(0,0,640,235,.00002f,0xffe2e9e7);
+        paper_rect(0,235,640,245,.00002f,0xffa9b985);
         for(int i=0;i<TRACK;i++) {
             float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
             if(dx*dx+dz*dz>220.0f*220.0f)continue;
@@ -340,7 +391,7 @@ int main(int argc,char **argv) {
             scenery(i);
             strip(i,-10.1f,-9,0xff73777a);
             strip(i,9,10.1f,0xff73777a);
-            strip(i,-8,8,(i&1)?0xff45484c:0xff494c50);
+            strip(i,-8,8,(i&1)?0xff77777a:0xff7c7b7b);
             if(i%4<2)strip(i,-0.08f,0.08f,0xffd0d0c8);
             wall(i,-10.1f);wall(i,10.1f);
             strip(i,-9,-8,(i&1)?0xffeeeeee:0xffbb3333);

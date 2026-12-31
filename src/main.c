@@ -28,7 +28,7 @@ static void use_flat(void){
 }
 static uint16_t pencil_pixels[64*64] __attribute__((aligned(32)));
 static uint32_t palette[6] = {
-    0xffbc514b, 0xff5185b3, 0xffdfb94d,
+    0xffff4931, 0xff5185b3, 0xffdfb94d,
     0xffa5adb0, 0xffe8dfce, 0xff608c59
 };
 static const float top_speed[6] = {60, 46, 55, 49, 57, 52};
@@ -36,7 +36,9 @@ static const float acceleration[6] = {11, 8, 10, 12, 11, 9};
 static float progress=0, sideways=0, velocity=0, fuel=100, turbo_left=0;
 static float cam_x, cam_z, sin_dir, cos_dir;
 static float player_x,player_z,player_heading,cam_heading;
-static int lap_gate=0;
+static int lap_gate=0, circuit=0, split_start=0, best_ticks=0, last_ticks=0;
+static float orbit, speed_zoom;
+static int braking,hero;
 static int rival_laps[11], race_ticks=0, fps=0, frames=0, menu=0, muted=0;
 static sfxhnd_t music_fx, hit_fx, boost_fx, engine_fx;
 static int audio_tick=0;
@@ -51,7 +53,8 @@ static KartDrive kd;
 static int free_turn=0,wrong_way=0;
 static float turn_hold=0;
 static float segment_length(int i){return hypotf(tx[(i+1)%TRACK]-tx[i],tz[(i+1)%TRACK]-tz[i]);}
-static void reset_rivals(void){for(int k=0;k<11;k++){rivals[k]=TRACK-4-k*1.5f;rival_lane[k]=(k%3-1)*4;rival_speed[k]=0;rival_laps[k]=-1;}}
+static void reset_rivals(void){for(int k=0;k<11;k++){float grid=(k<6?1+k/2:-(1+(k-6)/2))*1.55f;
+    rivals[k]=grid<0?TRACK+grid:grid;rival_lane[k]=(k%2?1:-1)*3.6f;rival_speed[k]=0;rival_laps[k]=grid<0?-1:0;}}
 
 static void v(float x,float y,float z,uint32_t c,int end) {
     pvr_vertex_t pt; memset(&pt,0,sizeof(pt));
@@ -149,12 +152,14 @@ static void sample(float p,float *x,float *z,float *heading) {
     float f=p-floorf(p);
     *x=tx[i]+(tx[j]-tx[i])*f;
     *z=tz[i]+(tz[j]-tz[i])*f;
-    *heading=atan2f(tx[j]-tx[i],tz[j]-tz[i]);
+    /* Interpolate the same normals used to build the road. */
+    *heading=atan2f(-nz[i]+(nz[i]-nz[j])*f,nx[i]+(nx[j]-nx[i])*f);
 }
 static float angle_wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
+#include "serra.h"
 static void place_player(void){
     memset(&kd,0,sizeof(kd));free_turn=wrong_way=0;turn_hold=0;
-    sample(0,&player_x,&player_z,&player_heading);cam_heading=player_heading;travel_heading=player_heading;lap_gate=0;
+    sample(0,&player_x,&player_z,&player_heading);cam_heading=player_heading;travel_heading=player_heading;lap_gate=circuit=split_start=best_ticks=last_ticks=braking=0;speed_zoom=0;
 }
 static void nearest_track(float x,float z,float *p,float *off,float *heading){
     float best=1e30f;
@@ -194,7 +199,7 @@ static void quad(float *a,float *b,float *c,float *d,uint32_t col){
     float vv=fmaxf(.12f,edge_length(a,c)*.65f);
     float us[4]={0,u,u,0},vs[4]={0,0,vv,vv};
     int inside=0;
-    const float near_z=.5f;
+    const float near_z=1.24f;
     for(int i=0;i<4;i++){
         float dx=points[i][0]-cam_x,dz=points[i][2]-cam_z;
         in[i]=(ClipVertex){dx*cos_dir-dz*sin_dir,camera_height-points[i][1],
@@ -202,6 +207,12 @@ static void quad(float *a,float *b,float *c,float *d,uint32_t col){
         inside+=in[i].z>=near_z;
     }
     if(!inside)return;
+    int left=0,right=0,below=0,above=0;
+    for(int j=0;j<4;j++){
+        left+=in[j].x<-.80f*in[j].z;right+=in[j].x>.80f*in[j].z;
+        below+=in[j].y>.61f*in[j].z;above+=in[j].y<-.59f*in[j].z;
+    }
+    if(left==4||right==4||below==4||above==4)return;
     int textured=pencil_textures[material]!=NULL;
     if(textured)use_material(material);else use_flat();
     if(inside==4){
@@ -241,7 +252,8 @@ static void wall(int i,float off) {
     float a[3]={tx[i]+nx[i]*off,0,tz[i]+nz[i]*off};
     float b[3]={tx[j]+nx[j]*off,0,tz[j]+nz[j]*off};
     float c[3]={a[0],0.85f,a[2]},d[3]={b[0],0.85f,b[2]};
-    quad(a,b,c,d,(i&1)?0xffa9adb1:0xffd0d3d6);
+    quad(a,b,c,d,(i/3)%2?0xff265469:0xfff6dfa7);
+    a[1]=b[1]=.73f;quad(a,b,c,d,0xffffb53d);
 }
 /* Original low-poly profiles, rear to front. Each ring defines the
    body shoulder and cabin silhouette, rather than a shared box. */
@@ -305,8 +317,9 @@ static void rings(const Ring *r,int n,uint32_t color,int glass){
 }
 static void wheel(float x,float z,float radius){
     material=RUBBER;
-    for(int i=0;i<16;i++){
-      float a=i*PI/8,b=(i+1)*PI/8;
+    int steps=hero?16:hypotf(mesh_x-cam_x,mesh_z-cam_z)<18?10:6;
+    for(int i=0;i<steps;i++){
+      float a=i*2*PI/steps,b=(i+1)*2*PI/steps;
       float ya=radius+radius*sinf(a),za=z+radius*cosf(a);
       float yb=radius+radius*sinf(b),zb=z+radius*cosf(b);
       float p[]={x-.12f,ya,za},q[]={x+.12f,ya,za},r[]={x-.12f,yb,zb},t[]={x+.12f,yb,zb};
@@ -324,7 +337,7 @@ typedef struct {int material;AssetVertex p[3];} AssetTri;
 #include "gol_mesh.h"
 static void draw_gol(void){
     static const int mats[]={CAR0,GLASS,RUBBER,METAL,METAL,METAL,METAL,RUBBER};
-    static const uint32_t colors[]={0xffbc514b,0xff465b68,0xff363433,0xffa8a39a,0xffb82d28,0xffdc9436,0xffeee3bf,0xff393633};
+    static const uint32_t colors[]={0xffff4931,0xff54869e,0xff363433,0xffa8a39a,0xff831429,0xffdc9436,0xffeee3bf,0xff393633};
     for(unsigned i=0;i<sizeof(gol_mesh)/sizeof(gol_mesh[0]);i++){
         const AssetTri *t=&gol_mesh[i];float p[3][3],q[3][3];
         for(int j=0;j<3;j++){AssetVertex a=t->p[j];p[j][0]=mesh_x+a.x*mesh_c+a.z*mesh_s;p[j][1]=a.y;p[j][2]=mesh_z-a.x*mesh_s+a.z*mesh_c;}
@@ -333,7 +346,7 @@ static void draw_gol(void){
         float nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
         float len=sqrtf(nx*nx+ny*ny+nz*nz);
         float light=len>.00001f?.65f+.35f*fabsf((nx*.35f+ny*.85f+nz*.39f)/len):1;
-        uint32_t col=shade(colors[t->material],light);material=mats[t->material];
+        uint32_t col=shade(hero&&braking&&t->material==4?0xffff7355:colors[t->material],t->material==4?1:light);material=mats[t->material];
         if(project(p[0][0],p[0][1],p[0][2],q[0])&&project(p[1][0],p[1][1],p[1][2],q[1])&&project(p[2][0],p[2][1],p[2][2],q[2])){
             use_material(material);
             for(int j=0;j<3;j++)tv(q[j][0],q[j][1],q[j][2],t->p[j].u,t->p[j].v,col,j==2);
@@ -343,8 +356,25 @@ static void draw_gol(void){
 static void car(float x,float z,float angle,int model){
     mesh_x=x;mesh_z=z;mesh_s=sinf(angle);mesh_c=cosf(angle);
     material=ROAD;
-    float a[]={-1.02f,.025f,-2.18f},b[]={1.02f,.025f,-2.18f},c[]={-1.02f,.025f,2.18f},d[]={1.02f,.025f,2.18f};face(a,b,c,d,0xff454440);
-    if(model==0){draw_gol();for(int side=-1;side<=1;side+=2){wheel(side*.88f,-1.25f,.34f);wheel(side*.88f,1.28f,.34f);}return;}
+    float a[]={-1.02f,.025f,-2.18f},b[]={1.02f,.025f,-2.18f},c[]={-1.02f,.025f,2.18f},d[]={1.02f,.025f,2.18f};face(a,b,c,d,0xff393647);
+    if(model==0 && (hero || hypotf(x-cam_x,z-cam_z)<35)){draw_gol();
+        if(hero){
+            material=METAL;
+            panel(-.78f,.78f,.585f,.82f,-2.045f,0xff191c2a);
+            panel(-.76f,.76f,.795f,.817f,-2.064f,0xffffad73);
+            panel(-.80f,.80f,.44f,.465f,-2.126f,0xffcd3833);
+            panel(-.18f,.18f,.595f,.617f,-2.074f,0xff454258);
+            panel(-.77f,.77f,1.02f,1.08f,-1.74f,0xff1a2131);
+            panel(-.74f,.74f,1.08f,1.094f,-1.74f,0xffff8562);
+            for(int side=-1;side<=1;side+=2){
+                float x=.55f*side;
+                panel(x-.2f,x+.2f,.695f,.747f,-2.065f,braking?0xffffe7ad:0xffff463d);
+                panel(x-.02f,x+.02f,.602f,.79f,-2.069f,0xff411e2e);
+                panel(x-.2f,x+.2f,.655f,.671f,-2.068f,0xff331627);
+            }
+            panel(-.63f,-.47f,.24f,.34f,-2.13f,0xff191828);
+        }
+        for(int side=-1;side<=1;side+=2){wheel(side*.88f,-1.25f,.34f);wheel(side*.88f,1.28f,.34f);}return;}
     uint32_t color=palette[model];
     material=CAR0+model;rings(bodies[model],6,color,0);material=GLASS;rings(cabins[model],4,color,1);material=METAL;
     Ring rear=bodies[model][0],front=bodies[model][5];
@@ -356,7 +386,7 @@ static void car(float x,float z,float angle,int model){
     float lamp=model==0?.30f:model==1?.13f:.23f;
     for(int side=-1;side<=1;side+=2){
       float cx=side*(rear.w-lamp*.55f);
-      panel(cx-lamp*.5f,cx+lamp*.5f,.68f,model==1?.79f:.84f,rz-.008f,0xffc92d25);
+      panel(cx-lamp*.5f,cx+lamp*.5f,.68f,model==1?.79f:.84f,rz-.008f,hero&&braking?0xffff7355:0xffc92d25);
       panel(cx-lamp*.5f,cx+lamp*.5f,.64f,.68f,rz-.009f,0xffe8a43d);
       cx=side*(front.w-lamp*.55f);
       panel(cx-lamp*.5f,cx+lamp*.5f,.65f,.77f,fz+.008f,0xfff5edbd);
@@ -406,11 +436,17 @@ static void scenery(int i){
     }
     if(i%4==0 && i<20){
         block(12,20,0,3.4f,-5,5,0xffc5c7c3);
-        block(11.95f,12.05f,.2f,2.6f,-4,4,0xff35424a);
+        for(int j=-1;j<=1;j++){
+            float z=j*3;
+            block(11.91f,12.05f,.04f,2.6f,z-1.3f,z+1.3f,0xff24364b);
+            block(11.88f,12,2.35f,2.58f,z-1.3f,z+1.3f,0xffffc244);
+        }
+        block(12.2f,19,3.8f,5,-4,4,0xff39607c);
+        block(12,19,5,5.2f,-4.3f,4.3f,0xffffefd4);
         block(11.5f,20.5f,3.4f,3.8f,-5.2f,5.2f,0xffc43a35);
     }
-    if(i%6==0 && i>24 && i<110){
-        tree(17+(i%3)*3,0);tree(-17,2);
+    if(i%3==0 && i>18 && i<113){
+        tree(16+(i%5)*2,0);tree(-17,2);
     }
     if(i%8==0 && i>=40 && i<=88){
         material=ROCK;
@@ -430,11 +466,23 @@ static void scenery(int i){
         block(11.5f,11.8f,0,3.5f,2.5f,2.8f,0xff62696e);
         block(11.3f,11.6f,2,4,-3,3,(i%32)?0xff176a45:0xffd4a72b);
     }
+    if(i%3==0 && (i<24||i>110)){
+        material=METAL;
+        block(10.6f,10.69f,0,6,-.05f,.05f,0xff32465b);
+        float a[]={10.6f,4,0},b[]={10.6f,6,0},c[]={10.6f,4.6f,2.2f};
+        scenery_face(a,b,c,c,i%2?0xffffbd32:0xff009778);
+    }
     if(i==0){
         material=METAL;
         block(-10.5f,-10.1f,0,6,-.4f,.4f,0xffa9b0b6);
         block(10.1f,10.5f,0,6,-.4f,.4f,0xffa9b0b6);
         block(-10.5f,10.5f,5,6,-.5f,.5f,0xff183e60);
+        block(-10.5f,10.5f,5,5.08f,-.53f,.53f,0xffffb522);
+        for(int j=-4;j<=4;j++){
+            float x=j*.66f;
+            block(x-.25f,x+.25f,5.24f,5.79f,-.55f,.55f,0xff132437);
+            block(x-.16f,x+.16f,5.34f,5.69f,-.57f,.57f,started?0xff52ffab:0xffff564e);
+        }
         for(int j=0;j<10;j++)for(int k=0;k<2;k++){
             float x=-8+j*1.6f,z=k*.7f;
             float a[]={x,.015f,z},b[]={x+1.6f,.015f,z},c[]={x,.015f,z+.7f},d[]={x+1.6f,.015f,z+.7f};
@@ -496,24 +544,26 @@ int main(int argc,char **argv) {
             if((pressed & CONT_A) && nitro) {nitro--;turbo_left=2.0f;play(boost_fx,180);}
             turbo_left=fmaxf(0,turbo_left-1.0f/60);
             float input=state?state->joyx/128.0f:0;
-            if(fabsf(input)<.12f)input=0;
+            braking=brake>.12f;
+            input=copysignf(clamp((fabsf(input)-.12f)/.86f,0,1),input);
+            input*=.72f+.28f*fabsf(input);
             if(buttons&CONT_DPAD_LEFT)input=-1;
             if(buttons&CONT_DPAD_RIGHT)input=1;
             float old_progress=progress,px,pz,h0,h1;
             sample(progress,&px,&pz,&h0);
             sample(fmodf(progress+1,TRACK),&px,&pz,&h1);
-            float bend=1.65f*tanhf(angle_wrap(h1-h0)*80/segment_length((int)progress));
+            float bend=1.32f*tanhf(angle_wrap(h1-h0)*80/segment_length((int)progress));
             float pace=1, target=top_speed[selected]*gas*(1-.06f*fabsf(kd.turn))*(1-.64f*brake)*(1-.23f*kc_shoulder(kd.x));
-            if(fuel<=0)target=0;
+            if(fuel<=0)target=gas*7;
             if(turbo_left>0)target*=1.25f;
             kd.x=sideways/8.0f;
             float track_heading=h0;
             /* Preserve approved KartCore handling at race speed. Low-speed
                sustained steering enters unrestricted heading mode for U-turns. */
             if(!free_turn){
-                if(velocity<top_speed[selected]*.48f && fabsf(input)>.65f)turn_hold+=1.0f/60;
+                if(velocity>1 && velocity<top_speed[selected]*.48f && fabsf(input)>.65f)turn_hold+=1.0f/60;
                 else turn_hold=0;
-                if(turn_hold>.30f){free_turn=1;travel_heading=player_heading;turn_hold=0;}
+                if(turn_hold>.30f || (velocity>1 && velocity<22 && brake>.2f && fabsf(input)>.78f)){free_turn=1;travel_heading=player_heading;turn_hold=0;}
             }
             for(int sub=0;sub<2;sub++){
                 const float dt=1.0f/120;
@@ -545,27 +595,33 @@ int main(int argc,char **argv) {
                 }
             }
             wrong_way=cosf(player_heading-track_heading)<-.35f;steer=kd.turn;
+            if(old_progress<5 && progress>TRACK-5)circuit--;
+            if(old_progress>TRACK-5 && progress<5)circuit++;
             if(!wrong_way && progress>TRACK*.4f && progress<TRACK*.6f)lap_gate=1;
-            if(old_progress>TRACK-5 && progress<5 && lap_gate &&
-               cosf(player_heading-track_heading)>0){lap++;lap_gate=0;if(lap>=8)finished=1;}
+            if(old_progress>TRACK-5 && progress<5 && lap_gate && circuit>lap &&
+               cosf(player_heading-track_heading)>0){lap++;lap_gate=0;
+                   last_ticks=race_ticks-split_start;split_start=race_ticks;
+                   if(!best_ticks||last_ticks<best_ticks)best_ticks=last_ticks;
+                   if(lap>=8)finished=1;}
             if(old_progress<5 && progress>TRACK-5)lap_gate=0;
             float len=segment_length((int)progress);
-            fuel=fmaxf(0,fuel-gas*0.012f);
+            fuel=fmaxf(0,fuel-gas*0.005f);
             if(progress<10 && sideways>6 && velocity<8) fuel=fminf(100,fuel+0.5f);
             for(int k=0;k<11;k++) {
                 float ax,az,h0,bx,bz,h1;
                 sample(rivals[k],&ax,&az,&h0);
                 sample(fmodf(rivals[k]+3,TRACK),&bx,&bz,&h1);
-                float desired=(42.0f+k*1.1f)/(1+fabsf(angle_wrap(h1-h0))*1.7f);
+                float desired=(56.0f-k*.82f)/(1+fabsf(angle_wrap(h1-h0))*.86f);
+                if(race_ticks<105)desired=61-k*.9f;
                 float lane_target=(k%3-1)*3.6f;
                 for(int j=0;j<11;j++)if(j!=k){
                     float gap=rivals[j]-rivals[k];if(gap<0)gap+=TRACK;
-                    if(gap<2.4f && fabsf(rival_lane[j]-rival_lane[k])<2.2f){
+                    if(gap<1.35f && fabsf(rival_lane[j]-rival_lane[k])<2.2f){
                         lane_target=rival_lane[k]>0?-3.6f:3.6f;desired*=.85f;
                     }
                 }
                 rival_lane[k]+=(lane_target-rival_lane[k])*.018f;
-                rival_speed[k]+=(desired-rival_speed[k])*.025f;
+                rival_speed[k]+=(desired-rival_speed[k])*(race_ticks<100?.030f:.025f);
                 rivals[k]+=rival_speed[k]/(60*segment_length((int)rivals[k]));
                 if(rivals[k]>=TRACK){rivals[k]-=TRACK;rival_laps[k]++;}
                 float delta=rivals[k]-progress;
@@ -574,29 +630,29 @@ int main(int argc,char **argv) {
                 float longitudinal=delta*len;
                 float off=rival_lane[k];
                 if(fabsf(longitudinal)<4.1f && fabsf(sideways-off)<1.9f){
-                    if(impact==0){velocity*=0.72f;impact=18;play(hit_fx,150);}
-                    float newoff=clamp(off+(sideways>=off?1.95f:-1.95f),-9.1f,9.1f);
+                    if(impact==0){velocity*=wrong_way?.68f:.90f;impact=18;play(hit_fx,150);}
+                    float away=sideways>=off?1:-1;
+                    float newoff=clamp(sideways+away*fminf(.24f,1.95f-fabsf(sideways-off)),-9.1f,9.1f);
+                    rival_lane[k]=clamp(off-away*.13f,-7,7);
                     player_x+=(newoff-sideways)*cosf(track_heading);
                     player_z-=(newoff-sideways)*sinf(track_heading);
                     sideways=newoff;
                 }
             }
         } else if(pressed & CONT_START) reset();
-        cam_heading=angle_wrap(cam_heading+angle_wrap(travel_heading-cam_heading)*.22f);
+        if(!started)orbit+=.006f;
+        speed_zoom+=((velocity/top_speed[selected]+(turbo_left>0?.36f:0))-speed_zoom)*.075f;
+        cam_heading=angle_wrap(cam_heading+angle_wrap(travel_heading-cam_heading)*(free_turn?.24f:.17f));
         }
         float x=player_x,z=player_z,dir=player_heading;
-        sin_dir=sinf(cam_heading);cos_dir=cosf(cam_heading);
-        float distance=camera==0?10:camera==1?15:3.5f;
-        camera_height=camera==0?4:camera==1?7:2.2f;
+        float view=started?cam_heading:player_heading+.85f+.47f*sinf(orbit);
+        sin_dir=sinf(view);cos_dir=cosf(view);
+        float distance=!started?6.25f:camera==0?8.1f+speed_zoom*1.25f:camera==1?14:4.8f;
+        camera_height=!started?1.53f:camera==0?3.05f+speed_zoom*.24f:camera==1?6:1.8f;
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
         pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
         pvr_prim(&header,sizeof(header));active_header=-1;
-        v(0,0,0.00001f,0xffd8e5e6,0);v(640,0,0.00001f,0xffd8e5e6,0);
-        v(0,235,0.00001f,0xffd8e5e6,0);v(640,235,0.00001f,0xffd8e5e6,1);
-        v(0,235,0.00001f,0xffa0b17a,0);v(640,235,0.00001f,0xffa0b17a,0);
-        v(0,480,0.00001f,0xffa0b17a,0);v(640,480,0.00001f,0xffa0b17a,1);
-        material=PAPER;paper_rect(0,0,640,235,.00002f,0xffe2e9e7);
-        material=GRASS;paper_rect(0,235,640,245,.00002f,0xffa9b985);
+        panorama(view);
         for(int i=0;i<TRACK;i++) {
             float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
             if(dx*dx+dz*dz>180.0f*180.0f)continue;
@@ -604,54 +660,34 @@ int main(int argc,char **argv) {
             if(dx*dx+dz*dz<135.0f*135.0f)scenery(i);
             strip(i,-10.1f,-9,0xff73777a);
             strip(i,9,10.1f,0xff73777a);
-            strip(i,-8,8,(i&1)?0xff77777a:0xff7c7b7b);
-            if(i%4<2)strip(i,-0.08f,0.08f,0xffd0d0c8);
+            strip(i,-8,8,(i&1)?0xff686d7d:0xff6b6f80);
+            if(i%3==0)strip(i,-.085f,.085f,0xfff5eac8);
+            strip(i,-8,-7.83f,0xfffff7dc);strip(i,7.83f,8,0xfffff7dc);
             wall(i,-10.1f);wall(i,10.1f);
-            strip(i,-9,-8,(i&1)?0xffeeeeee:0xffbb3333);
-            strip(i,8,9,(i&1)?0xffeeeeee:0xffbb3333);
+            strip(i,-9,-8,(i&1)?0xffeeeeee:0xffff5035);
+            strip(i,8,9,(i&1)?0xffeeeeee:0xffff5035);
         }
         for(int k=0;k<11;k++) {
             float ax,az,aa;
             sample(rivals[k],&ax,&az,&aa);
             float off=rival_lane[k];
             float dx=ax-cam_x,dz=az-cam_z;
-            if(dx*dx+dz*dz<140*140 && dx*sin_dir+dz*cos_dir>0)
+            if(started && dx*dx+dz*dz<140*140 && dx*sin_dir+dz*cos_dir>0)
                 car(ax+off*cosf(aa),az-off*sinf(aa),aa,k%6);
         }
-        car(x,z,dir,selected);
+        hero=1;car(x,z,dir,selected);hero=0;
         if(impact>0){rect(0,0,640,5,0xffb84b3c);for(int j=0;j<5;j++){rect(8+j*5,180+j*13,12,2,0xff665044);rect(620-j*5,180+j*13,12,2,0xff665044);}}
         if(turbo_left>0){for(int j=0;j<6;j++){rect(8,100+j*43,18+j*3,2,0xffa69b83);rect(614-j*3,100+j*43,18+j*3,2,0xffa69b83);}}
         material=PAPER;
         char buf[64];uint32_t ink=0xff514a43;
-        if(started){
-            paper_rect(12,10,222,86,.90f,0xfff4e9ce);
-            paper_rect(430,10,202,72,.90f,0xfff4e9ce);
-            lettering(20,16,2,"COMBUSTIVEL",ink);
-            rect(20,34,204,10,ink);rect(22,36,fuel*2,6,0xff65844f);
-            snprintf(buf,sizeof(buf),"%03d KM/H",(int)(velocity*3.6f));lettering(20,50,3,buf,ink);
-            lettering(20,78,1,"NITRO",ink);
-            for(int i=0;i<nitro;i++)rect(65+i*22,78,18,8,0xff547c9b);
-            int rank=1;for(int k=0;k<11;k++)if(rival_laps[k]*TRACK+rivals[k]>lap*TRACK+progress)rank++;
-            snprintf(buf,sizeof(buf),"POS %02d/12",rank);lettering(440,16,2,buf,ink);
-            snprintf(buf,sizeof(buf),"VOLTA %d/8",lap<8?lap+1:8);lettering(440,36,2,buf,ink);
-            snprintf(buf,sizeof(buf),"%02d:%02d  FPS %d",race_ticks/3600,(race_ticks/60)%60,fps);lettering(440,59,1,buf,ink);
-        }else{
-            paper_rect(70,25,500,110,.90f,0xfff4e9ce);
-            lettering(145,40,5,"BRASIL GT",ink);
-            lettering(150,87,2,"COLORED PENCIL EDITION",ink);
-            paper_rect(70,340,500,125,.90f,0xfff4e9ce);
-            if(menu==0){lettering(165,360,3,"START PARA JOGAR",ink);lettering(140,400,2,"X AUDIO  Y CAMERA",ink);}
-            else{
-                lettering(90,350,2,"ESCOLHA SEU CARRO",ink);
-                lettering(90,375,3,names[selected],palette[selected]);
-                for(int i=0;i<6;i++)rect(90+i*77,410,62,i==selected?20:10,palette[i]);
-                lettering(90,440,2,"D PAD  START CORRER",ink);
-            }
-        }
+        int rank=1;
+        for(int k=0;k<11;k++)if(rival_laps[k]*TRACK+rivals[k]>circuit*TRACK+progress)rank++;
+        if(started)cockpit(rank);else showroom();
         if(started && !finished && wrong_way){paper_rect(190,100,260,35,.90f,0xfff4e9ce);lettering(206,110,3,"CONTRAMAO",0xffa83229);}
-        if(finished){paper_rect(100,150,440,155,.90f,0xfff4e9ce);lettering(140,170,4,"FIM DA CORRIDA",ink);
+        if(finished){paper_rect(100,150,440,155,.90f,0xfff4e9ce);snprintf(buf,sizeof buf,"POSICAO %02d/12",rank);lettering(158,170,4,buf,ink);
             snprintf(buf,sizeof(buf),"TEMPO %02d:%02d",race_ticks/3600,(race_ticks/60)%60);lettering(160,230,3,buf,ink);lettering(155,275,2,"START PARA VOLTAR",ink);}
         pvr_list_finish();pvr_scene_finish();
     }
     return 0;
 }
+

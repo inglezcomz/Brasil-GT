@@ -1,4 +1,10 @@
 # Changelog
+## 0.9.0 — Serra Dourada
+- Layered sunset, garage orbit, pit buildings, signal bridge and Gol GTS tail details.
+- Midfield grid, revised opponents, smoother steering, lighter side contact and speed camera.
+- Signed timing-line crossings, best lap and reserve pace for pit return.
+- Preserve low-speed U-turns and 120 Hz KartCore integration.
+
 
 ## 0.8.6 — Free turnaround
 - Low-speed sustained steering switches to unrestricted heading, including wrong-way travel.
@@ -74,3 +80,4 @@
 ## 0.1.0
 - Native SH-4 racing prototype, six placeholder cars, eleven rivals, eight laps, fuel and nitro.
 - Selfboot CDI reported working in Flycast by user.
+

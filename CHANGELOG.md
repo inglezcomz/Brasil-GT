@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- Revised original speedway geometry, grandstands, pit buildings, trees, mountain scenery, covered tunnel section, colored roadside boards and start gantry/checkered line.
+- Distance culling for track and rival meshes.
+- CDI 0.4.0; emulator and hardware validation pending.
+
 ## 0.3.0
 - Six original procedural low-poly body and cabin profiles.
 - Four polygonal wheels per car, hubcaps, shaded body panels, windows, bumpers, front and rear lights.

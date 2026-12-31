@@ -31,6 +31,8 @@ static const float top_speed[6] = {60, 46, 55, 49, 57, 52};
 static const float acceleration[6] = {11, 8, 10, 12, 11, 9};
 static float progress=0, sideways=0, velocity=0, fuel=100, turbo_left=0;
 static float cam_x, cam_z, sin_dir, cos_dir;
+static float player_x,player_z,player_heading,cam_heading;
+static int lap_gate=0;
 static int selected=0, started=0, finished=0, lap=0, nitro=3;
 static float rivals[11], lateral_speed=0, steer=0, camera_height=4;
 static int camera=0, impact=0;
@@ -117,6 +119,21 @@ static void sample(float p,float *x,float *z,float *heading) {
     *z=tz[i]+(tz[j]-tz[i])*f;
     *heading=atan2f(tx[j]-tx[i],tz[j]-tz[i]);
 }
+static float angle_wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
+static void place_player(void){
+    sample(0,&player_x,&player_z,&player_heading);cam_heading=player_heading;lap_gate=0;
+}
+static void nearest_track(float x,float z,float *p,float *off,float *heading){
+    float best=1e30f;
+    for(int i=0;i<TRACK;i++){
+        int j=(i+1)%TRACK;
+        float dx=tx[j]-tx[i],dz=tz[j]-tz[i],l2=dx*dx+dz*dz;
+        float t=clamp(((x-tx[i])*dx+(z-tz[i])*dz)/l2,0,1);
+        float ex=x-tx[i]-t*dx,ez=z-tz[i]-t*dz,d2=ex*ex+ez*ez;
+        if(d2<best){best=d2;*p=i+t;if(*p>=TRACK)*p-=TRACK;
+            *off=(ex*dz-ez*dx)/sqrtf(l2);*heading=atan2f(dx,dz);}
+    }
+}
 static int project(float x,float y,float z,float *out) {
     float dx=x-cam_x,dz=z-cam_z;
     float depth=dx*sin_dir+dz*cos_dir;
@@ -189,6 +206,17 @@ static uint32_t shade(uint32_t c,float f){
     return 0xff000000u|((uint32_t)(((c>>16)&255)*f)<<16)|
       ((uint32_t)(((c>>8)&255)*f)<<8)|(uint32_t)((c&255)*f);
 }
+static void ink_edge(float *a,float *b){
+    float p[3],q[3];if(!project(a[0],a[1],a[2],p)||!project(b[0],b[1],b[2],q))return;
+    float dx=q[0]-p[0],dy=q[1]-p[1],len=hypotf(dx,dy);
+    if(len<5||len>900)return;
+    float nx=-dy/len*.65f,ny=dx/len*.65f;
+    use_flat();
+    v(p[0]+nx,p[1]+ny,p[2]*1.001f,0xff514a43,0);
+    v(p[0]-nx,p[1]-ny,p[2]*1.001f,0xff514a43,0);
+    v(q[0]+nx,q[1]+ny,q[2]*1.001f,0xff514a43,0);
+    v(q[0]-nx,q[1]-ny,q[2]*1.001f,0xff514a43,1);
+}
 static void face(float a[3],float b[3],float c[3],float d[3],uint32_t color){
     float p[4][3];float *q[4]={a,b,c,d};
     for(int i=0;i<4;i++){
@@ -196,6 +224,7 @@ static void face(float a[3],float b[3],float c[3],float d[3],uint32_t color){
       p[i][1]=q[i][1];p[i][2]=mesh_z-q[i][0]*mesh_s+q[i][2]*mesh_c;
     }
     quad(p[0],p[1],p[2],p[3],color);
+    if(material>=CAR0||material==GLASS){float dx=mesh_x-cam_x,dz=mesh_z-cam_z;if(dx*dx+dz*dz<900){ink_edge(p[0],p[1]);ink_edge(p[2],p[3]);}}
 }
 #define F(a,b,c,d,col) face((float[3])a,(float[3])b,(float[3])c,(float[3])d,col)
 static void panel(float x1,float x2,float y1,float y2,float z,uint32_t color){
@@ -330,7 +359,7 @@ static void scenery(int i){
 }
 static void reset(void) {
     progress=0; sideways=0;velocity=0;fuel=100;nitro=3;
-    lap=0;started=0;finished=0;turbo_left=0; lateral_speed=0; steer=0; impact=0; reset_rivals();
+    lap=0;started=0;finished=0;turbo_left=0; lateral_speed=0; steer=0; impact=0; reset_rivals();place_player();
 }
 int main(int argc,char **argv) {
     (void)argc;(void)argv;
@@ -341,6 +370,7 @@ int main(int argc,char **argv) {
     pvr_poly_compile(&header,&ctx);
     init_pencil();
     init_track();
+    place_player();
     reset_rivals();
     uint32_t previous=0;
     while(1) {
@@ -370,19 +400,26 @@ int main(int argc,char **argv) {
             if(buttons & CONT_DPAD_LEFT)input=-1;
             if(buttons & CONT_DPAD_RIGHT)input=1;
             steer+=(input-steer)*0.18f;
-            float target=steer*velocity*0.16f;
-            lateral_speed+=(target-lateral_speed)*0.12f*grip[selected];
-            sideways+=lateral_speed/60;
-            if(fabsf(sideways)>7.0f) velocity*=0.987f;
+            float old_progress=progress;
+            float turn_rate=steer*grip[selected]*1.65f*clamp(velocity/12,0,1)/(1+velocity*.009f);
+            player_heading=angle_wrap(player_heading+turn_rate/60);
+            player_x+=sinf(player_heading)*velocity/60;
+            player_z+=cosf(player_heading)*velocity/60;
+            float track_heading;
+            nearest_track(player_x,player_z,&progress,&sideways,&track_heading);
+            if(fabsf(sideways)>7.0f)velocity*=.987f;
             if(fabsf(sideways)>9.1f){
+                float excess=sideways-clamp(sideways,-9.1f,9.1f);
+                player_x-=excess*cosf(track_heading);
+                player_z+=excess*sinf(track_heading);
                 sideways=clamp(sideways,-9.1f,9.1f);
-                if(impact==0){velocity*=0.68f;impact=18;}
-                lateral_speed=-lateral_speed*0.45f;
+                if(impact==0){velocity*=.45f;impact=18;}
             }
-            int i=(int)progress;
-            float len=hypotf(tx[(i+1)%TRACK]-tx[i],tz[(i+1)%TRACK]-tz[i]);
-            progress+=velocity/(60*len);
-            if(progress>=TRACK) {progress-=TRACK;lap++;if(lap>=8) finished=1;}
+            if(progress>TRACK*.4f && progress<TRACK*.6f)lap_gate=1;
+            if(old_progress>TRACK-5 && progress<5 && lap_gate &&
+               cosf(player_heading-track_heading)>0){lap++;lap_gate=0;if(lap>=8)finished=1;}
+            if(old_progress<5 && progress>TRACK-5)lap_gate=0;
+            float len=segment_length((int)progress);
             fuel=fmaxf(0,fuel-gas*0.012f);
             if(progress<10 && sideways>6 && velocity<8) fuel=fminf(100,fuel+0.5f);
             for(int k=0;k<11;k++) {
@@ -395,15 +432,16 @@ int main(int argc,char **argv) {
                 float off=(k%3-1)*4;
                 if(fabsf(longitudinal)<4.1f && fabsf(sideways-off)<1.9f){
                     if(impact==0){velocity*=0.72f;impact=18;}
-                    sideways=clamp(off+(sideways>=off?1.95f:-1.95f),-9.1f,9.1f);
-                    lateral_speed=(sideways>=off?1:-1)*2.0f;
+                    float newoff=clamp(off+(sideways>=off?1.95f:-1.95f),-9.1f,9.1f);
+                    player_x+=(newoff-sideways)*cosf(track_heading);
+                    player_z-=(newoff-sideways)*sinf(track_heading);
+                    sideways=newoff;
                 }
             }
         } else if(pressed & CONT_START) reset();
-        float x,z,dir;
-        sample(progress,&x,&z,&dir);
-        sin_dir=sinf(dir);cos_dir=cosf(dir);
-        x+=sideways*cos_dir;z-=sideways*sin_dir;
+        float x=player_x,z=player_z,dir=player_heading;
+        cam_heading=angle_wrap(cam_heading+angle_wrap(dir-cam_heading)*.12f);
+        sin_dir=sinf(cam_heading);cos_dir=cosf(cam_heading);
         float distance=camera==0?10:camera==1?15:3.5f;
         camera_height=camera==0?4:camera==1?7:2.2f;
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
@@ -436,12 +474,16 @@ int main(int argc,char **argv) {
             if(dx*dx+dz*dz<140*140 && dx*sin_dir+dz*cos_dir>0)
                 car(ax+off*cosf(aa),az-off*sinf(aa),aa,k%6);
         }
-        car(x,z,dir+steer*0.12f,selected);
-        if(impact>0)rect(0,0,640,5,0xffe64432);
-        rect(20,20,204,12,0xff222222);
-        rect(22,22,fuel*2,8,0xff33cc55);
-        rect(20,40,velocity*3,8,0xffeeeeee);
-        for(int i=0;i<nitro;i++)rect(20+i*22,56,18,8,0xff33aaff);
+        car(x,z,dir,selected);
+        if(impact>0){rect(0,0,640,5,0xffb84b3c);for(int j=0;j<5;j++){rect(8+j*5,180+j*13,12,2,0xff665044);rect(620-j*5,180+j*13,12,2,0xff665044);}}
+        if(turbo_left>0){for(int j=0;j<6;j++){rect(8,100+j*43,18+j*3,2,0xffa69b83);rect(614-j*3,100+j*43,18+j*3,2,0xffa69b83);}}
+        material=PAPER;
+        paper_rect(12,10,222,64,.90f,0xfff4e9ce);
+        paper_rect(430,10,202,28,.90f,0xfff4e9ce);
+        rect(20,20,204,12,0xff514a43);
+        rect(22,22,fuel*2,8,0xff65844f);
+        rect(20,40,velocity*3,8,0xff58534e);
+        for(int i=0;i<nitro;i++)rect(20+i*22,56,18,8,0xff547c9b);
         for(int i=0;i<8;i++)rect(440+i*22,20,18,10,i<lap?0xff33cc55:0xff444444);
         if(!started)for(int i=0;i<6;i++)rect(150+i*58,420,50,i==selected?30:18,palette[i]);
         if(finished)rect(220,180,200,20,0xffffcc00);

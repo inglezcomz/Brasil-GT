@@ -1,0 +1,35 @@
+name: Dreamcast Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Dreamcast ELF
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            einsteinx2/dcdev-kos-toolchain:gcc-9 \
+            make
+
+      - name: Verify SH-4 ELF
+        run: |
+          test -s Brasil-GT.elf
+          file Brasil-GT.elf
+          ls -lh Brasil-GT.elf
+
+      - name: Upload prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: brasil-gt-elf
+          path: Brasil-GT.elf
+          if-no-files-found: error
+          retention-days: 30

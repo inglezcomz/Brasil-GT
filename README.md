@@ -1,9 +1,18 @@
 # Brasil GT — Dreamcast
 
-**0.9.3 · Serra Dourada**  
+**0.9.4 · Serra Dourada**  
 Corrida arcade para Sega Dreamcast em C com KallistiOS e PowerVR. Seis compactos, doze carros na pista e oito voltas.
 
 ## Garagem 360°
+
+A versão 0.9.4 redesenha os seis carros a partir de fotografias e medidas de época. A garagem mostra o ano, a versão e a cilindrada de cada modelo. O carro do jogador usa a malha detalhada e os adversários usam versões simplificadas. Consulte o [estudo de carrocerias com fotos e fichas técnicas](docs/garagem.md).
+
+| Volkswagen | Fiat e Ford | Chevrolet |
+| --- | --- | --- |
+| Gol GTS 1.8 · 1987 | Palio ED 1.0 · 1996 | Corsa Wind 1.0 · 1994 |
+| Fusca 1200 · 1959 | Fiesta 1.3 · 1995 | Celta 1.0 · 2000/01 |
+
+### Arquivo da versão 0.9.3
 
 ![Fiesta 95 na garagem](docs/screenshots/fiesta-95-0.9.3.png)
 

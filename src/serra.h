@@ -9,22 +9,22 @@ static void band(float x,float y,float w,float h,float slant,float z,uint32_t a,
     v(x+slant,y+h,z,b,0);v(x+w+slant,y+h,z,b,1);
 }
 static void panorama(float view){
-    band(0,0,640,158,0,.00001f,0xff23568b,0xff8fcbd8);
-    band(0,158,640,77,0,.00001f,0xff8fcbd8,0xffffc27b);
+    band(0,0,640,158,0,.0010f,0xff23568b,0xff8fcbd8);
+    band(0,158,640,77,0,.0010f,0xff8fcbd8,0xffffc27b);
     float sun=320+435*angle_wrap(.47f-view);
     if(sun>-40&&sun<680){
         for(int j=-16;j<16;j++){
             float w=sqrtf(1024-(2*j+1)*(2*j+1));
-            band(sun-w,170+2*j,2*w,2,0,.00004f,0xffffe29d,0xffffefba);
+            band(sun-w,170+2*j,2*w,2,0,.0012f,0xffffe29d,0xffffefba);
         }
     }
     for(int i=0;i<19;i++){
         float x=320+435*angle_wrap(i*2*PI/19-view);
         if(x<-170||x>700)continue;
         float y=64+(i*71)%103;
-        band(x,y,48+(i*37)%94,3,-8,.00005f,0xfffff3da,0xffffceab);
-        band(x+27,y-5,32+i,5,-10,.00005f,0xfffffcde,0xffffebcd);
-        band(x-25,y+6,49,1,-4,.00005f,0xfffbe0c5,0xfffbe0c5);
+        band(x,y,48+(i*37)%94,3,-8,.0013f,0xfffff3da,0xffffceab);
+        band(x+27,y-5,32+i,5,-10,.0013f,0xfffffcde,0xffffebcd);
+        band(x-25,y+6,49,1,-4,.0013f,0xfffbe0c5,0xfffbe0c5);
     }
     for(int layer=0;layer<3;layer++){
         const uint32_t ridge[]={0xff9984a0,0xff51658a,0xff21475a};
@@ -35,12 +35,12 @@ static void panorama(float view){
             unsigned k=(i+128+13*layer)%128;
             float x=320+(i-phase)*435*step;
             float y=178+layer*20+14*sinf(k*step*6)+6*sinf(k*step*13)+(int)((k*73)%11);
-            v(x,fminf(234,y),.0001f*(layer+1),ridge[layer],0);
-            v(x,236,.0001f*(layer+1),valley[layer],i==start+33);
+            v(x,fminf(234,y),(.0014f+.0001f*layer),ridge[layer],0);
+            v(x,236,(.0014f+.0001f*layer),valley[layer],i==start+33);
         }
     }
-    band(0,235,640,420,0,.00001f,0xff779252,0xffcfc66b);
-    material=GRASS;paper_rect(0,235,640,420,.00002f,0xffabb75a);
+    band(0,235,640,420,0,.0010f,0xff779252,0xffcfc66b);
+    material=GRASS;paper_rect(0,235,640,420,.0011f,0xffabb75a);
 }
 static void cockpit(int rank){
     char s[64];
@@ -82,14 +82,16 @@ static void showroom(void){
     lettering(37,84,1,"SERRA DOURADA   /   GRANDE PREMIO   /   08 VOLTAS",MILK);
     band(28,381,597,79,-18,.82f,NIGHT,0xff203651);
     band(28,381,597,3,-1,.84f,GOLD,FIRE);
-    lettering(38,399,3,names[selected],MILK);
+    const char *series[]={"1987   1.8","1959   1200","1996   1.0","2000   1.0","1994   1.0","1995   1.3"};
+    lettering(38,393,3,names[selected],MILK);
+    lettering(39,419,1,series[selected],GOLD);
     for(int i=0;i<6;i++)band(35+i*27,432,22,i==selected?14:7,-3,.87f,palette[i],palette[i]);
     const float stats[]={top_speed[selected]/60,acceleration[selected]/12,grip[selected]};
     const char *labels[]={"VELOCIDADE","ARRANCADA","ADERENCIA"};
     for(int i=0;i<3;i++){
-        lettering(217,400+i*17,1,labels[i],MILK);
-        band(290,400+i*17,96,8,-3,.85f,0xff425672,0xff425672);
-        band(290,400+i*17,96*stats[i],8,-3,.87f,GOLD,FIRE);
+        lettering(229,400+i*17,1,labels[i],MILK);
+        band(298,400+i*17,92,8,-3,.85f,0xff425672,0xff425672);
+        band(298,400+i*17,92*stats[i],8,-3,.87f,GOLD,FIRE);
     }
     lettering(418,404,2,menu?"START CORRER":"START GARAGEM",GOLD);
     lettering(417,428,1,"D PAD TROCA O CARRO",MILK);

@@ -28,8 +28,8 @@ static void use_flat(void){
 }
 static uint16_t pencil_pixels[64*64] __attribute__((aligned(32)));
 static uint32_t palette[6] = {
-    0xffff4931, 0xff267da3, 0xffdfb94d,
-    0xffa5adb0, 0xffe8dfce, 0xff9ca3a7
+    0xfff23b32, 0xff59adcb, 0xffffc72a,
+    0xffb7c8d2, 0xfff6f0e4, 0xff388884
 };
 static const float top_speed[6] = {60, 46, 55, 49, 57, 52};
 static const float acceleration[6] = {11, 8, 10, 12, 11, 9};
@@ -60,7 +60,7 @@ static void reset_rivals(void){for(int k=0;k<11;k++){float grid=(k<6?1+k/2:-(1+(
 static void v(float x,float y,float z,uint32_t c,int end) {
     pvr_vertex_t pt; memset(&pt,0,sizeof(pt));
     pt.flags=end ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-    pt.x=x;pt.y=y-(!started && z<.001f ?lift*159:0);pt.z=z;pt.argb=c;
+    pt.x=x;pt.y=y-(!started && z<.002f ?lift*159:0);pt.z=z;pt.argb=c;
     pvr_prim(&pt,sizeof(pt));
 }
 /* Opaque RGB565 paper/pencil modulation; generated once, no external assets. */
@@ -80,7 +80,7 @@ static void init_pencil(void){
                 case GLASS: value=250-n/2-((x+y)%32<4?45:0);break;
                 case RUBBER: value=230-n-( (x+y*2)%8<2?40:0);break;
                 case METAL: value=255-n/2-(y%8==0?22:0);break;
-                default: value=255-n-( (x+(m-CAR0+1)*y+n/8)%13<3?42:0);
+                default: value=255-n/2-( (x+(m-CAR0+1)*y+n/8)%13<3?31:0);
                     if((rng&31)==0)value=255;break;
             }
             if(value<0)value=0;
@@ -99,7 +99,7 @@ static void init_pencil(void){
 static void tv(float x,float y,float z,float u,float vv,uint32_t col,int end){
     pvr_vertex_t pt;memset(&pt,0,sizeof(pt));
     pt.flags=end?PVR_CMD_VERTEX_EOL:PVR_CMD_VERTEX;
-    pt.x=x;pt.y=y-(!started && z<.001f ?lift*159:0);pt.z=z;pt.u=u;pt.v=vv;pt.argb=col;
+    pt.x=x;pt.y=y-(!started && z<.002f ?lift*159:0);pt.z=z;pt.u=u;pt.v=vv;pt.argb=col;
     pvr_prim(&pt,sizeof(pt));
 }
 static void paper_rect(float x,float y,float w,float h,float depth,uint32_t col){
@@ -115,7 +115,7 @@ static void rect(float x,float y,float w,float h,uint32_t col) {
     v(x,y+h,0.95f,col,0);v(x+w,y+h,0.95f,col,1);
 }
 static const unsigned char glyph[36][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{15,16,16,16,16,16,15},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{15,16,16,23,17,17,15},{17,17,17,31,17,17,17},{31,4,4,4,4,4,31},{7,2,2,2,18,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},{30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,27,17},{17,17,10,4,10,17,17},{17,17,10,4,4,4,4},{31,1,2,4,8,16,31},{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14}};
-static const char *names[]={"GOL GTS","FUSCA","PALIO","CELTA","CORSA","FIESTA 95"};
+static const char *names[]={"GOL GTS","FUSCA","PALIO ED","CELTA","CORSA WIND","FIESTA 95"};
 static void lettering(int x,int y,int scale,const char *str,uint32_t col){
     for(;*str;str++,x+=6*scale){
         int c=*str,idx=c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?c-'0'+26:-1;
@@ -256,47 +256,63 @@ static void face(float a[3],float b[3],float c[3],float d[3],uint32_t color){
     }
     quad(p[0],p[1],p[2],p[3],color);
 }
-static void wheel(float x,float z,float radius,int model){
-    material=RUBBER;
-    int steps=hero?20:hypotf(mesh_x-cam_x,mesh_z-cam_z)<18?10:6;
-    for(int i=0;i<steps;i++){
-      float a=i*2*PI/steps,b=(i+1)*2*PI/steps;
-      float ya=radius+radius*sinf(a),za=z+radius*cosf(a);
-      float yb=radius+radius*sinf(b),zb=z+radius*cosf(b);
-      float p[]={x-.12f,ya,za},q[]={x+.12f,ya,za},r[]={x-.12f,yb,zb},t[]={x+.12f,yb,zb};
-      material=RUBBER;face(p,q,r,t,0xff393738);
-      float outer=x+(x>0?.121f:-.121f);
-      float center[]={outer,radius,z},u[]={outer,ya,za},v[]={outer,yb,zb};
-      face(center,u,center,v,0xff303236);
-      float h[]={outer+(x>0?.002f:-.002f),radius+(ya-radius)*.58f,z+(za-z)*.58f};
-      float j[]={h[0],radius+(yb-radius)*.58f,z+(zb-z)*.58f};
-      material=METAL;center[0]=h[0];face(center,h,center,j,0xff252b37);
-      if(hero){
-          float cap=model==1?.72f:model==5?.78f:model==4?.68f:model==3?.48f:.30f;
-          float m[]={h[0],radius+(h[1]-radius)*cap,z+(h[2]-z)*cap};
-          float n[]={h[0],radius+(j[1]-radius)*cap,z+(j[2]-z)*cap};
-          float e[]={h[0],radius+(h[1]-radius)*.865f,z+(h[2]-z)*.865f};
-          float f[]={h[0],radius+(j[1]-radius)*.865f,z+(j[2]-z)*.865f};
-          face(h,j,e,f,0xffd9e5eb);
-          face(center,m,center,n,i<10?0xffdbe7ee:0xff97a2ab);
-          if(model<4 && i%(model==0?2:4)==0)face(m,n,e,f,0xffb3c2cb);
-          if(model>=4 && i%2==0){
-              float hole[3]={h[0]+copysignf(.001f,x),radius+(ya-radius)*.24f,z+(za-z)*.24f};
-              m[0]=n[0]=hole[0];face(hole,m,hole,n,0xff4b525d);
-          }
-      }else face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
-    }
-}
 typedef struct {uint32_t color; int16_t mm[4][3];} BodyFace;
 #include "fleet.h"
+/* Each rim surface owns its triangle strip. Avoid overlaying wheel caps at
+   equal depth, where PowerVR can keep the dark centres instead of the caps. */
+static void wheel(float x,float z,int model){
+    const float radius=wheels[model][3],half=wheels[model][4];
+    const float sign=x>0?1.f:-1.f,outer=x+sign*half;
+    const int steps=hero?(model==0?24:model==1?20:24):8;
+    const float rim=radius*(model==1?.62f:model==0?.61f:.59f);
+    const float cap=rim*(model==1?.78f:model==0?.55f:model==5?.71f:model==4?.64f:model==3?.64f:.46f);
+    float a=1,b=0;
+    for(int i=0;i<steps;i++){
+        float t=(i+1)*2*PI/steps,c=cosf(t),d=sinf(t);
+        float p[]={x-sign*half,radius*(1+b),z+radius*a};
+        float q[]={x-sign*half,radius*(1+d),z+radius*c};
+        float u[]={outer,p[1],p[2]},v[]={outer,q[1],q[2]};
+        float h[]={outer+.005f*sign,radius+rim*b,z+rim*a};
+        float j[]={h[0],radius+rim*d,z+rim*c};
+        float center[]={outer+.017f*sign,radius,z};
+        material=RUBBER;
+        face(p,q,u,v,0xff242531);
+        face(u,v,h,j,b>0?0xff272834:0xff353440);
+        if(hero){
+            float k[]={outer+.012f*sign,radius+cap*b,z+cap*a};
+            float l[]={k[0],radius+cap*d,z+cap*c};
+            float e[]={outer+.009f*sign,radius+.87f*rim*b,z+.87f*rim*a};
+            float f[]={e[0],radius+.87f*rim*d,z+.87f*rim*c};
+            uint32_t shine=b>.25f?0xffeef2f3:b<-.35f?0xff94a6b7:0xffc9d5dc;
+            uint32_t metal=model==1?0xffe6dcc9u:model==2?0xffa8b5bdu:0xffc4cfd7u;
+            uint32_t holes=0xff303642;
+            face(h,j,e,f,shine);
+            if(model==1)face(k,l,e,f,metal);
+            else if(model==0 && i%3!=0)face(k,l,e,f,metal);
+            else if(model==3 && i%3!=0)face(k,l,e,f,metal);
+            else if(model!=0 && model!=3 && i%2==0)face(k,l,e,f,metal);
+            else {
+                float hole[]={k[0],radius+(k[1]+l[1]-2*radius)*.49f,z+(k[2]+l[2]-2*z)*.49f};
+                face(k,l,e,f,holes);
+                if(model==0||model==4||model==5||model==3){
+                    hole[0]+=.004f*sign;
+                    hole[1]=radius+1.28f*(hole[1]-radius);hole[2]=z+1.28f*(hole[2]-z);
+                    face(k,l,hole,hole,metal);
+                }
+            }
+            face(k,l,center,center,model==2?0xff636c73:shine);
+        }else face(h,j,center,center,i%2?0xffa1abb7:0xffd1dadd);
+        a=c;b=d;
+    }
+}
 static void car(float x,float z,float angle,int model){
     mesh_x=x;mesh_z=z;mesh_s=sinf(angle);mesh_c=cosf(angle);
     float dx=x-cam_x,dz=z-cam_z;
     float dist=dx*dx+dz*dz;
     if(!hero && fabsf(dx*cos_dir-dz*sin_dir)>.8f*(dx*sin_dir+dz*cos_dir)+3)return;
-    int index=model+(!hero && dist>225?6:0);
+    int index=model+(hero?0:6);
     float a[]={-.90f,.025f,-2},b[]={.90f,.025f,-2},c[]={-.90f,.025f,2},d[]={.90f,.025f,2};
-    material=ROAD;face(a,b,c,d,0xff393647);
+    material=ROAD;face(a,b,c,d,0xff40394b);
     material=CAR0+model;
     for(int i=ranges[index];i<ranges[index+1];i++){
         const BodyFace *f=&panels[i];
@@ -307,8 +323,8 @@ static void car(float x,float z,float angle,int model){
         face(p[0],p[1],p[2],p[3],col);
     }
     if(dist<2500)for(int side=-1;side<=1;side+=2){
-        wheel(side*wheels[model][0],wheels[model][1],.315f,model);
-        wheel(side*wheels[model][0],wheels[model][2],.315f,model);
+        wheel(side*wheels[model][0],wheels[model][1],model);
+        wheel(side*wheels[model][0],wheels[model][2],model);
     }
 }
 
@@ -576,8 +592,8 @@ int main(int argc,char **argv) {
         float x=player_x,z=player_z,dir=player_heading;
         float view=started?cam_heading:player_heading+.85f+orbit;
         sin_dir=sinf(view);cos_dir=cosf(view);
-        float distance=!started?6.25f+lift*.85f:camera==0?8.1f+speed_zoom*1.25f:camera==1?14:4.8f;
-        camera_height=!started?1.53f+lift*2.2f:camera==0?3.05f+speed_zoom*.24f:camera==1?6:1.8f;
+        float distance=!started?5.68f+lift*1.20f:camera==0?8.1f+speed_zoom*1.25f:camera==1?14:4.8f;
+        camera_height=!started?1.415f+lift*2.315f:camera==0?3.05f+speed_zoom*.24f:camera==1?6:1.8f;
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
         pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
         pvr_prim(&header,sizeof(header));active_header=-1;
@@ -619,4 +635,3 @@ int main(int argc,char **argv) {
     }
     return 0;
 }
-

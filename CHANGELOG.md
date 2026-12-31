@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.4 — Primeiras séries
+- Novas malhas de jogo e de tráfego para os seis carros. O arquivo docs/garagem.md reúne as referências e medidas.
+- Entre-eixos, pneus, rodas, vidros, vincos, faróis, lanternas e para-choques próprios por modelo.
+- A placa traseira de Palio e Celta ocupa o para-choque. Gol GTS e Fusca recebem detalhes das primeiras séries brasileiras escolhidas.
+- Ano e motorização na garagem, enquadramento mais próximo, ajuste na profundidade do céu e nas superfícies das calotas.
+- Mantidas a dirigibilidade, a pista, a corrida de oito voltas e a garagem 360°.
+
 ## 0.9.3 — Revisão de carrocerias
 - Novos perfis de teto, vidros laterais e traseiros, arcos de roda, para-choques e lanternas do Palio, Celta, Corsa Wind e Fiesta 95.
 - Malhas completas e simplificadas do Gol GTS e Fusca preservadas.
@@ -99,4 +106,3 @@
 ## 0.1.0
 - Native SH-4 racing prototype, six placeholder cars, eleven rivals, eight laps, fuel and nitro.
 - Selfboot CDI reported working in Flycast by user.
-

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.6 — Free turnaround
+- Low-speed sustained steering switches to unrestricted heading, including wrong-way travel.
+- Returns to KartCore assisted handling when aligned forward and steering released.
+- Wrong-way HUD warning and forward-only lap gate.
+- 0.8.5 introduced the original KartCore drive equations at 120 Hz without drift.
+- Emulator validation pending.
+
 ## 0.8.0 — Production pipeline preview
 - Editable OBJ mesh with UV coordinates and material slots, converted at build time.
 - First Gol GTS body study, directional face shading, higher-resolution wheels and simple contact shadows.

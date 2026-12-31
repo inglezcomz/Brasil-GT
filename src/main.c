@@ -93,36 +93,91 @@ static void wall(int i,float off) {
     float c[3]={a[0],0.85f,a[2]},d[3]={b[0],0.85f,b[2]};
     quad(a,b,c,d,(i&1)?0xffa9adb1:0xffd0d3d6);
 }
-static void car(float x,float z,float angle,int model) {
-    float sn=sinf(angle),cs=cosf(angle);
-    float width=model==1?0.86f:0.94f;
-    float roof=model==1?1.5f:1.32f;
-    float p[8][3];
-    for(int i=0;i<8;i++) {
-        float a=(i&1)?width:-width,b=(i&2)?2.0f:-2.0f;
-        p[i][0]=x+a*cs+b*sn;
-        p[i][2]=z-a*sn+b*cs;
-        p[i][1]=(i&4)?0.85f:0.18f;
-    }
-    quad(p[0],p[1],p[4],p[5],palette[model]);
-    quad(p[2],p[3],p[6],p[7],palette[model]);
-    quad(p[0],p[2],p[4],p[6],palette[model]);
-    quad(p[1],p[3],p[5],p[7],palette[model]);
-    quad(p[4],p[5],p[6],p[7],palette[model]);
-    float r[4][3];
-    for(int i=0;i<4;i++) {
-        float a=(i&1)?width*0.75f:-width*0.75f;
-        float b=(i&2)?0.8f:-0.9f;
-        r[i][0]=x+a*cs+b*sn;
-        r[i][2]=z-a*sn+b*cs;
-        r[i][1]=roof;
-    }
-    quad(p[4],p[5],r[0],r[1],0xff283b49);
-    quad(p[6],p[7],r[2],r[3],0xff283b49);
-    quad(p[4],p[6],r[0],r[2],0xff283b49);
-    quad(p[5],p[7],r[1],r[3],0xff283b49);
-    quad(r[0],r[1],r[2],r[3],palette[model]);
+/* Original low-poly profiles, rear to front. Each ring defines the
+   body shoulder and cabin silhouette, rather than a shared box. */
+typedef struct {float z,w,base,top;} Ring;
+static const Ring bodies[6][6]={
+ {{-2.04,.78,.38,.88},{-1.82,.88,.30,.99},{-.88,.89,.30,1.02},{.68,.89,.30,.98},{1.65,.87,.31,.84},{2.02,.77,.38,.78}},
+ {{-1.98,.55,.42,.70},{-1.62,.79,.32,.94},{-.80,.82,.31,1.03},{.72,.82,.31,1.03},{1.52,.76,.34,.88},{1.96,.46,.43,.66}},
+ {{-1.86,.73,.38,.88},{-1.60,.85,.30,.99},{-.74,.87,.30,1.01},{.65,.87,.30,.96},{1.50,.83,.32,.81},{1.88,.68,.39,.73}},
+ {{-1.77,.67,.38,.88},{-1.52,.80,.30,.99},{-.65,.83,.30,1.01},{.58,.83,.30,.96},{1.42,.78,.32,.80},{1.78,.65,.39,.73}},
+ {{-1.88,.70,.38,.87},{-1.60,.83,.30,.99},{-.75,.85,.30,1.00},{.66,.85,.30,.96},{1.51,.80,.32,.81},{1.87,.65,.39,.72}},
+ {{-1.91,.70,.38,.86},{-1.62,.84,.30,.98},{-.72,.86,.30,1.01},{.65,.86,.30,.95},{1.54,.81,.32,.79},{1.90,.64,.39,.71}}
+};
+static const Ring cabins[6][4]={
+ {{-1.63,.79,.99,.99},{-1.13,.68,1.02,1.43},{.39,.67,.98,1.43},{1.03,.79,.94,.94}},
+ {{-1.54,.66,.95,.95},{-.74,.59,1.03,1.60},{.48,.60,1.03,1.57},{1.17,.67,.97,.97}},
+ {{-1.51,.76,.99,.99},{-.99,.65,1.01,1.45},{.28,.64,.98,1.43},{1.03,.75,.92,.92}},
+ {{-1.46,.71,.99,.99},{-.91,.61,1.01,1.46},{.24,.60,.98,1.42},{.97,.72,.92,.92}},
+ {{-1.47,.74,.99,.99},{-.91,.62,1.00,1.43},{.30,.63,.98,1.41},{1.04,.73,.92,.92}},
+ {{-1.51,.75,.98,.98},{-1.02,.63,1.01,1.46},{.20,.63,.98,1.44},{1.03,.74,.91,.91}}
+};
+static float mesh_x,mesh_z,mesh_s,mesh_c;
+static uint32_t shade(uint32_t c,float f){
+    return 0xff000000u|((uint32_t)(((c>>16)&255)*f)<<16)|
+      ((uint32_t)(((c>>8)&255)*f)<<8)|(uint32_t)((c&255)*f);
 }
+static void face(float a[3],float b[3],float c[3],float d[3],uint32_t color){
+    float p[4][3];float *q[4]={a,b,c,d};
+    for(int i=0;i<4;i++){
+      p[i][0]=mesh_x+q[i][0]*mesh_c+q[i][2]*mesh_s;
+      p[i][1]=q[i][1];p[i][2]=mesh_z-q[i][0]*mesh_s+q[i][2]*mesh_c;
+    }
+    quad(p[0],p[1],p[2],p[3],color);
+}
+#define F(a,b,c,d,col) face((float[3])a,(float[3])b,(float[3])c,(float[3])d,col)
+static void panel(float x1,float x2,float y1,float y2,float z,uint32_t color){
+    float a[]={x1,y1,z},b[]={x2,y1,z},c[]={x1,y2,z},d[]={x2,y2,z};face(a,b,c,d,color);
+}
+static void rings(const Ring *r,int n,uint32_t color,int glass){
+    for(int i=0;i<n-1;i++){
+        Ring a=r[i],b=r[i+1];
+        float p[4][3]={{-a.w,a.base,a.z},{a.w,a.base,a.z},{-a.w*(glass?.91f:1),a.top,a.z},{a.w*(glass?.91f:1),a.top,a.z}};
+        float q[4][3]={{-b.w,b.base,b.z},{b.w,b.base,b.z},{-b.w*(glass?.91f:1),b.top,b.z},{b.w*(glass?.91f:1),b.top,b.z}};
+        face(p[0],q[0],p[2],q[2],glass?0xff344b59:shade(color,.72f));
+        face(p[1],q[1],p[3],q[3],glass?0xff496371:shade(color,.87f));
+        face(p[2],p[3],q[2],q[3],glass&&(i==0||i==n-2)?0xff263d4b:color);
+        if(i==0)face(p[0],p[1],p[2],p[3],shade(color,.8f));
+        if(i==n-2)face(q[0],q[1],q[2],q[3],shade(color,.9f));
+    }
+}
+static void wheel(float x,float z,float radius){
+    for(int i=0;i<8;i++){
+      float a=i*PI/4,b=(i+1)*PI/4;
+      float ya=radius+radius*sinf(a),za=z+radius*cosf(a);
+      float yb=radius+radius*sinf(b),zb=z+radius*cosf(b);
+      float p[]={x-.12f,ya,za},q[]={x+.12f,ya,za},r[]={x-.12f,yb,zb},t[]={x+.12f,yb,zb};
+      face(p,q,r,t,0xff202124);
+      float outer=x+(x>0?.121f:-.121f);
+      float center[]={outer,radius,z},u[]={outer,ya,za},v[]={outer,yb,zb};
+      face(center,u,center,v,0xff303236);
+      float h[]={outer+(x>0?.002f:-.002f),radius+(ya-radius)*.58f,z+(za-z)*.58f};
+      float j[]={h[0],radius+(yb-radius)*.58f,z+(zb-z)*.58f};
+      center[0]=h[0];face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
+    }
+}
+static void car(float x,float z,float angle,int model){
+    mesh_x=x;mesh_z=z;mesh_s=sinf(angle);mesh_c=cosf(angle);
+    uint32_t color=palette[model];
+    rings(bodies[model],6,color,0);rings(cabins[model],4,color,1);
+    Ring rear=bodies[model][0],front=bodies[model][5];
+    float rz=rear.z-.015f,fz=front.z+.015f;
+    panel(-rear.w,rear.w,.40f,.53f,rz,0xff25282a);
+    panel(-front.w,front.w,.40f,.52f,fz,0xff25282a);
+    panel(-.19f,.19f,.56f,.67f,rz-.004f,0xffdeded1);
+    panel(-.25f,.25f,.56f,.67f,fz+.004f,0xff20252a);
+    float lamp=model==0?.30f:model==1?.13f:.23f;
+    for(int side=-1;side<=1;side+=2){
+      float cx=side*(rear.w-lamp*.55f);
+      panel(cx-lamp*.5f,cx+lamp*.5f,.68f,model==1?.79f:.84f,rz-.008f,0xffc92d25);
+      panel(cx-lamp*.5f,cx+lamp*.5f,.64f,.68f,rz-.009f,0xffe8a43d);
+      cx=side*(front.w-lamp*.55f);
+      panel(cx-lamp*.5f,cx+lamp*.5f,.65f,.77f,fz+.008f,0xfff5edbd);
+      wheel(side*bodies[model][2].w, rear.z+.66f,.32f);
+      wheel(side*bodies[model][3].w, front.z-.66f,.32f);
+    }
+}
+#undef F
 static void reset(void) {
     progress=0; sideways=0;velocity=0;fuel=100;nitro=3;
     lap=0;started=0;finished=0;turbo_left=0; lateral_speed=0; steer=0; impact=0; reset_rivals();

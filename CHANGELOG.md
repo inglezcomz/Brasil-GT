@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — Arcade handling & rivals
+- Stronger high-speed steering, quicker input response, separate travel heading and brake-assisted drift.
+- Rival acceleration, curvature-dependent speed and lane changes for overtaking.
+- Reduced distant scenery draw range; performance measurement pending.
+- CDI 0.5.0; emulator tuning pending.
+
 ## 0.4.5 — Graphite & independent steering (includes 0.4.4)
 - Player world-space position and independent heading; neutral steering no longer follows track curvature.
 - Nearest-track projection for wall contact, lap progress and rival collision; checkpoint gate for laps.

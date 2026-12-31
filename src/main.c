@@ -1,4 +1,5 @@
 #include <kos.h>
+#include <arch/timer.h>
 #include <dc/pvr.h>
 #include <dc/maple.h>
 #include <dc/maple/controller.h>
@@ -373,13 +374,24 @@ int main(int argc,char **argv) {
     init_track();
     place_player();
     reset_rivals();
-    uint32_t previous=0;
+    uint32_t previous=0,pending=0;
+    uint64_t last_us=timer_us_gettime64();
+    double accumulator=0;
     while(1) {
         maple_device_t *dev=maple_enum_type(0,MAPLE_FUNC_CONTROLLER);
         cont_state_t *state=dev?(cont_state_t*)maple_dev_status(dev):NULL;
         uint32_t buttons=state?state->buttons:0;
-        uint32_t pressed=buttons & ~previous;
+        pending |= buttons & ~previous;
         previous=buttons;
+        uint64_t now=timer_us_gettime64();
+        double elapsed=(double)(now-last_us)/1000000.0;
+        last_us=now;
+        if(elapsed>.25)elapsed=.25;
+        accumulator+=elapsed;
+        int steps=0;
+        while(accumulator>=1.0/60.0 && steps<15){
+        accumulator-=1.0/60.0;steps++;
+        uint32_t pressed=pending;pending=0;
         if(pressed & CONT_Y) camera=(camera+1)%3;
         if(impact>0) impact--;
         if(!started) {
@@ -459,8 +471,9 @@ int main(int argc,char **argv) {
                 }
             }
         } else if(pressed & CONT_START) reset();
+        cam_heading=angle_wrap(cam_heading+angle_wrap(player_heading-cam_heading)*.12f);
+        }
         float x=player_x,z=player_z,dir=player_heading;
-        cam_heading=angle_wrap(cam_heading+angle_wrap(dir-cam_heading)*.12f);
         sin_dir=sinf(cam_heading);cos_dir=cosf(cam_heading);
         float distance=camera==0?10:camera==1?15:3.5f;
         camera_height=camera==0?4:camera==1?7:2.2f;

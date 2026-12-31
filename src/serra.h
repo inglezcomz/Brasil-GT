@@ -39,8 +39,8 @@ static void panorama(float view){
             v(x,236,.0001f*(layer+1),valley[layer],i==start+33);
         }
     }
-    band(0,235,640,245,0,.00001f,0xff779252,0xffcfc66b);
-    material=GRASS;paper_rect(0,235,640,245,.00002f,0xffabb75a);
+    band(0,235,640,420,0,.00001f,0xff779252,0xffcfc66b);
+    material=GRASS;paper_rect(0,235,640,420,.00002f,0xffabb75a);
 }
 static void cockpit(int rank){
     char s[64];
@@ -92,5 +92,6 @@ static void showroom(void){
         band(290,400+i*17,96*stats[i],8,-3,.87f,GOLD,FIRE);
     }
     lettering(418,404,2,menu?"START CORRER":"START GARAGEM",GOLD);
-    lettering(417,433,1,"D PAD TROCA O CARRO",MILK);
+    lettering(417,428,1,"D PAD TROCA O CARRO",MILK);
+    lettering(417,442,1,"ANALOGICO GIRA  L ELEVA",MILK);
 }

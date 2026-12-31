@@ -29,7 +29,7 @@ static void use_flat(void){
 static uint16_t pencil_pixels[64*64] __attribute__((aligned(32)));
 static uint32_t palette[6] = {
     0xffff4931, 0xff267da3, 0xffdfb94d,
-    0xffa5adb0, 0xffe8dfce, 0xff57a34e
+    0xffa5adb0, 0xffe8dfce, 0xff9ca3a7
 };
 static const float top_speed[6] = {60, 46, 55, 49, 57, 52};
 static const float acceleration[6] = {11, 8, 10, 12, 11, 9};
@@ -37,7 +37,8 @@ static float progress=0, sideways=0, velocity=0, fuel=100, turbo_left=0;
 static float cam_x, cam_z, sin_dir, cos_dir;
 static float player_x,player_z,player_heading,cam_heading;
 static int lap_gate=0, circuit=0, split_start=0, best_ticks=0, last_ticks=0;
-static float orbit, speed_zoom;
+static float orbit, lift, speed_zoom;
+static int orbit_pause;
 static int braking,hero;
 static int rival_laps[11], race_ticks=0, fps=0, frames=0, menu=0, muted=0;
 static sfxhnd_t music_fx, hit_fx, boost_fx, engine_fx;
@@ -59,7 +60,7 @@ static void reset_rivals(void){for(int k=0;k<11;k++){float grid=(k<6?1+k/2:-(1+(
 static void v(float x,float y,float z,uint32_t c,int end) {
     pvr_vertex_t pt; memset(&pt,0,sizeof(pt));
     pt.flags=end ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX;
-    pt.x=x;pt.y=y;pt.z=z;pt.argb=c;
+    pt.x=x;pt.y=y-(!started && z<.001f ?lift*159:0);pt.z=z;pt.argb=c;
     pvr_prim(&pt,sizeof(pt));
 }
 /* Opaque RGB565 paper/pencil modulation; generated once, no external assets. */
@@ -98,7 +99,7 @@ static void init_pencil(void){
 static void tv(float x,float y,float z,float u,float vv,uint32_t col,int end){
     pvr_vertex_t pt;memset(&pt,0,sizeof(pt));
     pt.flags=end?PVR_CMD_VERTEX_EOL:PVR_CMD_VERTEX;
-    pt.x=x;pt.y=y;pt.z=z;pt.u=u;pt.v=vv;pt.argb=col;
+    pt.x=x;pt.y=y-(!started && z<.001f ?lift*159:0);pt.z=z;pt.u=u;pt.v=vv;pt.argb=col;
     pvr_prim(&pt,sizeof(pt));
 }
 static void paper_rect(float x,float y,float w,float h,float depth,uint32_t col){
@@ -114,7 +115,7 @@ static void rect(float x,float y,float w,float h,uint32_t col) {
     v(x,y+h,0.95f,col,0);v(x+w,y+h,0.95f,col,1);
 }
 static const unsigned char glyph[36][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{15,16,16,16,16,16,15},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{15,16,16,23,17,17,15},{17,17,17,31,17,17,17},{31,4,4,4,4,4,31},{7,2,2,2,18,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},{30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,27,17},{17,17,10,4,10,17,17},{17,17,10,4,4,4,4},{31,1,2,4,8,16,31},{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14}};
-static const char *names[]={"GOL GTS","FUSCA","PALIO","CELTA","CORSA","FIESTA"};
+static const char *names[]={"GOL GTS","FUSCA","PALIO","CELTA","CORSA","FIESTA 95"};
 static void lettering(int x,int y,int scale,const char *str,uint32_t col){
     for(;*str;str++,x+=6*scale){
         int c=*str,idx=c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?c-'0'+26:-1;
@@ -179,7 +180,7 @@ static float edge_length(float *a,float *b){
 }
 static void emit_clip(ClipVertex p,uint32_t col,int end,int textured){
     float iz=1.0f/p.z;
-    float x=320+405*p.x*iz,y=235+405*p.y*iz;
+    float x=320+405*p.x*iz,y=235-(started?0:lift*159)+405*p.y*iz;
     if(textured)tv(x,y,iz,p.u,p.vv,col,end);
     else v(x,y,iz,col,end);
 }
@@ -201,7 +202,7 @@ static void quad(float *a,float *b,float *c,float *d,uint32_t col){
     int left=0,right=0,below=0,above=0;
     for(int j=0;j<4;j++){
         left+=in[j].x<-.80f*in[j].z;right+=in[j].x>.80f*in[j].z;
-        below+=in[j].y>.61f*in[j].z;above+=in[j].y<-.59f*in[j].z;
+        below+=in[j].y>(started?.61f:.94f)*in[j].z;above+=in[j].y<-.59f*in[j].z;
     }
     if(left==4||right==4||below==4||above==4)return;
     int textured=pencil_textures[material]!=NULL;
@@ -271,14 +272,18 @@ static void wheel(float x,float z,float radius,int model){
       float j[]={h[0],radius+(yb-radius)*.58f,z+(zb-z)*.58f};
       material=METAL;center[0]=h[0];face(center,h,center,j,0xff252b37);
       if(hero){
-          float cap=model==1?.72f:.30f;
+          float cap=model==1?.72f:model==5?.78f:model==3?.48f:.30f;
           float m[]={h[0],radius+(h[1]-radius)*cap,z+(h[2]-z)*cap};
           float n[]={h[0],radius+(j[1]-radius)*cap,z+(j[2]-z)*cap};
           float e[]={h[0],radius+(h[1]-radius)*.865f,z+(h[2]-z)*.865f};
           float f[]={h[0],radius+(j[1]-radius)*.865f,z+(j[2]-z)*.865f};
           face(h,j,e,f,0xffd9e5eb);
           face(center,m,center,n,i<10?0xffdbe7ee:0xff97a2ab);
-          if(i%(model==0?2:4)==0)face(m,n,e,f,0xffb3c2cb);
+          if(model!=5 && i%(model==0?2:model==4?5:4)==0)face(m,n,e,f,0xffb3c2cb);
+          if(model==5 && i%2==0){
+              float hole[3]={h[0]+copysignf(.001f,x),radius+(ya-radius)*.24f,z+(za-z)*.24f};
+              m[0]=n[0]=hole[0];face(hole,m,hole,n,0xff4b525d);
+          }
       }else face(center,h,center,j,(i&1)?0xffa9adb0:0xff686e75);
     }
 }
@@ -556,15 +561,23 @@ int main(int argc,char **argv) {
                 }
             }
         } else if(pressed & CONT_START) reset();
-        if(!started)orbit+=.006f;
+        if(!started){
+            float raise=state?state->ltrig/255.0f:0;
+            lift+=.12f*(raise-lift);
+            float spin=state?state->joyx/128.0f:0;
+            if(fabsf(spin)>.14f){orbit+=spin*.047f;orbit_pause=180;}
+            else if(orbit_pause>0)orbit_pause--;
+            else orbit+=.006f;
+            orbit=angle_wrap(orbit);
+        }
         speed_zoom+=((velocity/top_speed[selected]+(turbo_left>0?.36f:0))-speed_zoom)*.075f;
         cam_heading=angle_wrap(cam_heading+angle_wrap(travel_heading-cam_heading)*(free_turn?.24f:.17f));
         }
         float x=player_x,z=player_z,dir=player_heading;
-        float view=started?cam_heading:player_heading+.85f+.47f*sinf(orbit);
+        float view=started?cam_heading:player_heading+.85f+orbit;
         sin_dir=sinf(view);cos_dir=cosf(view);
-        float distance=!started?6.25f:camera==0?8.1f+speed_zoom*1.25f:camera==1?14:4.8f;
-        camera_height=!started?1.53f:camera==0?3.05f+speed_zoom*.24f:camera==1?6:1.8f;
+        float distance=!started?6.25f+lift*.85f:camera==0?8.1f+speed_zoom*1.25f:camera==1?14:4.8f;
+        camera_height=!started?1.53f+lift*2.2f:camera==0?3.05f+speed_zoom*.24f:camera==1?6:1.8f;
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
         pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
         pvr_prim(&header,sizeof(header));active_header=-1;

@@ -1,25 +1,33 @@
-# Brasil GT — Sega Dreamcast homebrew
+# Brasil GT — Dreamcast
 
-Protótipo técnico de corrida arcade nativo para Sega Dreamcast (KallistiOS / PowerVR).
+**0.9.2 · Serra Dourada**  
+Corrida arcade para Sega Dreamcast em C com KallistiOS e PowerVR. Seis compactos, doze carros na pista e oito voltas.
 
-**Versão:** 0.4.0-alpha. **Estado:** código experimental, execução no Flycast ainda não validada.
+## Garagem 360°
 
-## Garagem
-Gol GTS quadrado, Fusca, Palio, Celta, Corsa e Fiesta. Nesta versão inicial, os seis modelos são **malhas low-poly procedurais com perfis individuais**, sem malhas 3D definitivas.
+![Fiesta 95 na garagem](docs/screenshots/fiesta-95-0.9.2.png)
 
-## Pista
-Circuito oval original e simplificado, inspirado no ritmo arcade de Three Seven Speedway (Daytona USA). Não são usados arquivos, marcas, mapas ou modelos da SEGA.
+O Fiesta 1.3 de quatro portas representa o [modelo importado de Valência em 1995](https://www1.folha.uol.com.br/fsp/1995/2/12/veiculos/1.html). Os carros são interpretações estilizadas em baixa contagem de polígonos, com acabamento de lápis de cor.
 
-## Como compilar
-O projeto requer KallistiOS e toolchain SH-4, ou utilize o workflow de GitHub Actions em `.github/workflows/dreamcast.yml`.
+| Dianteiras | Traseiras |
+| --- | --- |
+| ![Seis carros em três quartos de frente](docs/screenshots/dianteiras-0.9.2.png) | ![Seis carros em três quartos de costas](docs/screenshots/carros-0.9.2.png) |
+| ![Vista superior do Fiesta](docs/screenshots/fiesta-alto-0.9.2.png) | ![Fiesta na pista](docs/screenshots/corrida-0.9.2.png) |
 
-Com ambiente KOS carregado, rode `make`. Saída esperada: `Brasil-GT.elf`.
+Veja as seis carrocerias de [frente](docs/screenshots/frente-0.9.2.png), de [perfil](docs/screenshots/perfil-0.9.2.png) e [por trás](docs/screenshots/traseira-0.9.2.png). Na ordem das imagens, Gol GTS e Fusca, Palio e Celta, Corsa e Fiesta.
 
-## Teste
-GitHub → Actions → Dreamcast Build → última execução → artefato **brasil-gt-elf**. Abra o ELF com uma versão de Flycast que aceite ELF homebrew (ou conversão compatível). O CDI selfboot é publicado no artefato brasil-gt-cdi quando a compilação termina com sucesso. A versão 0.1.0 foi testada pelo usuário no Flycast; a 0.4.0 ainda não foi validada.
+As prévias usam a geometria e a interface do jogo em um renderizador local. A aparência e o desempenho no Flycast e no hardware ainda precisam de validação.
 
-## Controles
-D-pad esquerda/direita: escolher carro antes de iniciar. START: largada. Gatilho direito: acelerar. Gatilho esquerdo: frear. Analógico horizontal: direção. A: nitro.
+**Histórico** · [Garagem 0.9.0](docs/screenshots/garagem-0.9.0.png) · [Corrida 0.9.0](docs/screenshots/corrida-0.9.0.png) · [Carros 0.9.1](docs/screenshots/carros-0.9.1.png)
 
-## Limitações
-Sem música, sem textos legíveis no HUD, sem modelos licenciados, sem classificação real de adversários ou colisões. A pista e a câmera são protótipos. O desempenho e a compatibilidade só poderão ser confirmados após compilar e testar.
+## Como jogar
+
+Em [Dreamcast Build](https://github.com/inglezcomz/Brasil-GT/actions/workflows/dreamcast.yml), abra a execução concluída da versão desejada e baixe o artefato **brasil-gt-cdi**. Descompacte o ZIP e abra o CDI no Flycast.
+
+- Na garagem, escolha o carro com o direcional. Gire a câmera com o analógico e eleve a vista segurando L. A rotação automática volta após três segundos sem mover o analógico.
+- START abre a garagem e confirma a largada.
+- Na corrida, R acelera, L freia e o analógico ou o direcional controla a direção. A aciona o nitro, Y troca a câmera e X alterna o áudio.
+
+## Compilação
+
+Com Python 3, KallistiOS e a toolchain SH-4 configurados, rode `make`. O gerador `tools/fleet.py` produz `src/fleet.h` antes de compilar o executável `Brasil-GT.elf`. O [workflow](.github/workflows/dreamcast.yml) inclui a geração do áudio, o empacotamento e a publicação do CDI.

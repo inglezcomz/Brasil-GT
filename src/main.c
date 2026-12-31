@@ -46,6 +46,8 @@ static float rivals[11], lateral_speed=0, steer=0, camera_height=4;
 static int camera=0, impact=0;
 static const float grip[6]={0.85f,0.65f,0.95f,1.0f,0.92f,0.88f};
 static float clamp(float v,float lo,float hi){return fmaxf(lo,fminf(hi,v));}
+#include "kart_drive.h"
+static KartDrive kd;
 static float segment_length(int i){return hypotf(tx[(i+1)%TRACK]-tx[i],tz[(i+1)%TRACK]-tz[i]);}
 static void reset_rivals(void){for(int k=0;k<11;k++){rivals[k]=TRACK-4-k*1.5f;rival_lane[k]=(k%3-1)*4;rival_speed[k]=0;rival_laps[k]=-1;}}
 
@@ -149,6 +151,7 @@ static void sample(float p,float *x,float *z,float *heading) {
 }
 static float angle_wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
 static void place_player(void){
+    memset(&kd,0,sizeof(kd));
     sample(0,&player_x,&player_z,&player_heading);cam_heading=player_heading;travel_heading=player_heading;lap_gate=0;
 }
 static void nearest_track(float x,float z,float *p,float *off,float *heading){
@@ -490,35 +493,31 @@ int main(int argc,char **argv) {
             if(buttons & CONT_DPAD_DOWN) brake=1;
             if((pressed & CONT_A) && nitro) {nitro--;turbo_left=2.0f;play(boost_fx,180);}
             turbo_left=fmaxf(0,turbo_left-1.0f/60);
-            velocity+=((fuel>0?gas*acceleration[selected]:0)-brake*22-2+
-                         (turbo_left>0?18:0))/60;
-            velocity=fmaxf(0,fminf(top_speed[selected]+(turbo_left>0?15:0),velocity));
             float input=state?state->joyx/128.0f:0;
-            if(fabsf(input)<0.12f)input=0;
-            if(buttons & CONT_DPAD_LEFT)input=-1;
-            if(buttons & CONT_DPAD_RIGHT)input=1;
-            steer+=(input-steer)*(fabsf(input)<.01f?.42f:.32f);
-            float old_progress=progress;
-            float speed_ratio=clamp(velocity/top_speed[selected],0,1.3f);
-            float drift=clamp(brake*1.4f+fabsf(steer)*speed_ratio*.35f,0,1);
-            float turn_rate=steer*(.85f+.15f*grip[selected])*clamp(velocity/8,0,1)
-                *(1.55f+speed_ratio*1.25f+drift*.55f);
-            if(fabsf(input)<.01f && fabsf(steer)<.025f)steer=0;
-            player_heading=angle_wrap(player_heading+turn_rate/60);
-            travel_heading=angle_wrap(travel_heading+angle_wrap(player_heading-travel_heading)*(.38f-drift*.16f));
-            player_x+=sinf(travel_heading)*velocity/60;
-            player_z+=cosf(travel_heading)*velocity/60;
-            velocity*=1.0f-fabsf(steer)*speed_ratio*(.0015f+drift*.002f);
-            float track_heading;
-            nearest_track(player_x,player_z,&progress,&sideways,&track_heading);
-            if(fabsf(sideways)>7.0f)velocity*=.987f;
-            if(fabsf(sideways)>9.1f){
-                float excess=sideways-clamp(sideways,-9.1f,9.1f);
-                player_x-=excess*cosf(track_heading);
-                player_z+=excess*sinf(track_heading);
-                sideways=clamp(sideways,-9.1f,9.1f);
-                if(impact==0){velocity*=.60f;impact=18;play(hit_fx,150);}else velocity*=.96f;
+            if(fabsf(input)<.12f)input=0;
+            if(buttons&CONT_DPAD_LEFT)input=-1;
+            if(buttons&CONT_DPAD_RIGHT)input=1;
+            float old_progress=progress,px,pz,h0,h1;
+            sample(progress,&px,&pz,&h0);
+            sample(fmodf(progress+1,TRACK),&px,&pz,&h1);
+            float bend=1.65f*tanhf(angle_wrap(h1-h0)*80/segment_length((int)progress));
+            float pace=1, target=top_speed[selected]*gas*(1-.06f*fabsf(kd.turn))*(1-.64f*brake)*(1-.23f*kc_shoulder(kd.x));
+            if(fuel<=0)target=0;
+            if(turbo_left>0)target*=1.25f;
+            kd.x=sideways/8.0f;
+            for(int sub=0;sub<2;sub++){
+                kc_drive(&kd,input,brake>.1f,velocity,pace,bend,grip[selected],1.0f/120);
+                velocity+=(target-velocity)*fminf(1,(target<velocity?4:1.66f*acceleration[selected]/11)/120);
+                progress+=velocity/(120*segment_length((int)progress));
+                if(progress>=TRACK)progress-=TRACK;
             }
+            sideways=kd.x*8;
+            if(fabsf(sideways)>9.1f){sideways=copysignf(9.1f,sideways);kd.x=sideways/8;kd.side=0;if(impact==0){velocity*=.85f;impact=18;play(hit_fx,150);}}
+            float track_heading;
+            sample(progress,&player_x,&player_z,&track_heading);
+            player_x+=sideways*cosf(track_heading);player_z-=sideways*sinf(track_heading);
+            player_heading=angle_wrap(track_heading+kd.yaw*.35f);
+            travel_heading=track_heading;steer=kd.turn;
             if(progress>TRACK*.4f && progress<TRACK*.6f)lap_gate=1;
             if(old_progress>TRACK-5 && progress<5 && lap_gate &&
                cosf(player_heading-track_heading)>0){lap++;lap_gate=0;if(lap>=8)finished=1;}
@@ -556,7 +555,7 @@ int main(int argc,char **argv) {
                 }
             }
         } else if(pressed & CONT_START) reset();
-        cam_heading=angle_wrap(cam_heading+angle_wrap(player_heading-cam_heading)*.12f);
+        cam_heading=angle_wrap(cam_heading+angle_wrap(travel_heading-cam_heading)*.22f);
         }
         float x=player_x,z=player_z,dir=player_heading;
         sin_dir=sinf(cam_heading);cos_dir=cosf(cam_heading);

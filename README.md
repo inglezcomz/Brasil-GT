@@ -1,24 +1,24 @@
 # Brasil GT — Dreamcast
 
-**0.9.2 · Serra Dourada**  
+**0.9.3 · Serra Dourada**  
 Corrida arcade para Sega Dreamcast em C com KallistiOS e PowerVR. Seis compactos, doze carros na pista e oito voltas.
 
 ## Garagem 360°
 
-![Fiesta 95 na garagem](docs/screenshots/fiesta-95-0.9.2.png)
+![Fiesta 95 na garagem](docs/screenshots/fiesta-95-0.9.3.png)
 
 O Fiesta 1.3 de quatro portas representa o [modelo importado de Valência em 1995](https://www1.folha.uol.com.br/fsp/1995/2/12/veiculos/1.html). Os carros são interpretações estilizadas em baixa contagem de polígonos, com acabamento de lápis de cor.
 
 | Dianteiras | Traseiras |
 | --- | --- |
-| ![Seis carros em três quartos de frente](docs/screenshots/dianteiras-0.9.2.png) | ![Seis carros em três quartos de costas](docs/screenshots/carros-0.9.2.png) |
-| ![Vista superior do Fiesta](docs/screenshots/fiesta-alto-0.9.2.png) | ![Fiesta na pista](docs/screenshots/corrida-0.9.2.png) |
+| ![Seis carros em três quartos de frente](docs/screenshots/dianteiras-0.9.3.png) | ![Seis carros em três quartos de costas](docs/screenshots/carros-0.9.3.png) |
+| ![Vista superior do Fiesta](docs/screenshots/fiesta-alto-0.9.3.png) | ![Fiesta na pista](docs/screenshots/corrida-0.9.3.png) |
 
-Veja as seis carrocerias de [frente](docs/screenshots/frente-0.9.2.png), de [perfil](docs/screenshots/perfil-0.9.2.png) e [por trás](docs/screenshots/traseira-0.9.2.png). Na ordem das imagens, Gol GTS e Fusca, Palio e Celta, Corsa e Fiesta.
+Veja as seis carrocerias de [frente](docs/screenshots/frente-0.9.3.png), de [perfil](docs/screenshots/perfil-0.9.3.png) e [por trás](docs/screenshots/traseira-0.9.3.png). Na ordem das imagens, Gol GTS e Fusca, Palio e Celta, Corsa e Fiesta.
 
 As prévias usam a geometria e a interface do jogo em um renderizador local. A aparência e o desempenho no Flycast e no hardware ainda precisam de validação.
 
-**Histórico** · [Garagem 0.9.0](docs/screenshots/garagem-0.9.0.png) · [Corrida 0.9.0](docs/screenshots/corrida-0.9.0.png) · [Carros 0.9.1](docs/screenshots/carros-0.9.1.png)
+**Histórico** · [Carros 0.9.2](docs/screenshots/carros-0.9.2.png) · [Garagem 0.9.0](docs/screenshots/garagem-0.9.0.png) · [Corrida 0.9.0](docs/screenshots/corrida-0.9.0.png) · [Carros 0.9.1](docs/screenshots/carros-0.9.1.png)
 
 ## Como jogar
 

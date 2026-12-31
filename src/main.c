@@ -272,15 +272,15 @@ static void wheel(float x,float z,float radius,int model){
       float j[]={h[0],radius+(yb-radius)*.58f,z+(zb-z)*.58f};
       material=METAL;center[0]=h[0];face(center,h,center,j,0xff252b37);
       if(hero){
-          float cap=model==1?.72f:model==5?.78f:model==3?.48f:.30f;
+          float cap=model==1?.72f:model==5?.78f:model==4?.68f:model==3?.48f:.30f;
           float m[]={h[0],radius+(h[1]-radius)*cap,z+(h[2]-z)*cap};
           float n[]={h[0],radius+(j[1]-radius)*cap,z+(j[2]-z)*cap};
           float e[]={h[0],radius+(h[1]-radius)*.865f,z+(h[2]-z)*.865f};
           float f[]={h[0],radius+(j[1]-radius)*.865f,z+(j[2]-z)*.865f};
           face(h,j,e,f,0xffd9e5eb);
           face(center,m,center,n,i<10?0xffdbe7ee:0xff97a2ab);
-          if(model!=5 && i%(model==0?2:model==4?5:4)==0)face(m,n,e,f,0xffb3c2cb);
-          if(model==5 && i%2==0){
+          if(model<4 && i%(model==0?2:4)==0)face(m,n,e,f,0xffb3c2cb);
+          if(model>=4 && i%2==0){
               float hole[3]={h[0]+copysignf(.001f,x),radius+(ya-radius)*.24f,z+(za-z)*.24f};
               m[0]=n[0]=hole[0];face(hole,m,hole,n,0xff4b525d);
           }

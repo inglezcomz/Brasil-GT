@@ -9,11 +9,22 @@ import sys
 spec=[
 (2.00,.815,-1.23,1.13,.88,1.36,0xf33724,[(-1.91,.92,.74),(-1.18,1.335,.62),(-.92,1.36,.63),(.25,1.34,.63),(.96,.88,.74)]),
 (2.02,.805,-1.19,1.21,.91,1.51,0x267da3,[(-1.53,.93,.56),(-1.27,1.15,.55),(-.94,1.38,.53),(-.68,1.46,.54),(-.28,1.51,.55),(.18,1.50,.55),(.48,1.45,.54),(.61,1.4,.55),(.85,.96,.61)]),
-(1.865,.81,-1.16,1.20,.94,1.445,0xffbc22,[(-1.79,.96,.73),(-1.48,1.37,.61),(-1.31,1.42,.61),(-.46,1.445,.63),(.18,1.40,.62),(.94,.90,.74)]),
-(1.775,.805,-1.165,1.275,.96,1.425,0xa4bbc9,[(-1.66,1,.705),(-1.26,1.35,.60),(-1.03,1.41,.61),(-.42,1.425,.62),(-.04,1.38,.60),(.89,.90,.72)]),
-(1.865,.805,-1.19,1.25,.90,1.42,0xe8e5da,[(-1.77,.925,.70),(-1.51,1.29,.59),(-1.31,1.37,.60),(-.92,1.41,.61),(-.44,1.42,.62),(-.06,1.38,.60),(.94,.88,.71)]),
-# Fiesta 1.3, Spanish Mk3 facelift, four side doors.
-(1.855,.803,-1.18,1.266,.868,1.37,0x9ca3a7,[(-1.795,.889,.739),(-1.345,1.319,.618),(-1.205,1.358,.62),(-.42,1.37,.638),(.155,1.342,.63),(.905,.835,.725)])]
+(1.86,.81,-1.175,1.19,.90,1.44,0xffba18,[(-1.791,.986,.731),(-1.438,1.351,.634),(-1.252,1.406,.63),(-.58,1.438,.648),(-.04,1.424,.64),(.208,1.347,.638),(.927,.855,.731)]),
+(1.775,.805,-1.215,1.225,.936,1.425,0xa4bbc9,[(-1.695,.991,.706),(-1.241,1.375,.622),(-1.028,1.396,.613),(-.58,1.424,.627),(-.192,1.402,.636),(.018,1.334,.64),(.89,.87,.72)]),
+(1.849,.805,-1.23,1.213,.86,1.42,0xe8e5da,[(-1.797,.842,.708),(-1.445,1.342,.61),(-1.248,1.368,.60),(-.835,1.415,.627),(-.42,1.42,.638),(-.135,1.377,.643),(.074,1.31,.651),(.984,.806,.73)]),
+(1.855,.803,-1.18,1.266,.827,1.37,0x9ca3a7,[(-1.781,.91,.733),(-1.30,1.327,.633),(-1.20,1.356,.64),(-.33,1.366,.648),(.162,1.342,.641),(.887,.815,.725)])]
+# Side glazing measured along the car. Each pair of heights traces the lower
+# and upper glass boundaries. Separate polygons leave painted door pillars.
+windows={
+2:[[(-1.475,1.106,1.119),(-1.424,1.046,1.18),(-1.209,.997,1.323),(-1.08,.982,1.339),(-.55,.929,1.36)],
+   [(-.443,.918,1.36),(-.082,.899,1.338),(.127,.888,1.281),(.696,.858,.924),(.785,.852,.863)]],
+3:[[(-1.337,1.094,1.112),(-1.27,1.037,1.186),(-1.036,1.006,1.29),(-.831,.991,1.329),(-.484,.963,1.334)],
+   [(-.407,.957,1.337),(-.218,.94,1.315),(-.014,.927,1.246),(.495,.898,.989),(.701,.886,.895)]],
+4:[[(-1.491,1.039,1.077),(-1.404,.986,1.18),(-1.208,.952,1.274),(-.943,.92,1.322),(-.532,.889,1.332)],
+   [(-.427,.881,1.33),(-.195,.869,1.302),(.042,.853,1.228),(.658,.824,.932),(.827,.806,.821)]],
+5:[[(-1.429,.927,.951),(-1.334,.875,1.063),(-1.113,.863,1.271),(-1.042,.862,1.28)],
+   [(-1.013,.859,1.285),(-.374,.832,1.292)],
+   [(-.287,.828,1.292),(.101,.819,1.27),(.69,.791,.873),(.755,.784,.802)]]}
 ink=0x17202c
 chrome=0xcad6da
 red=0xd21526
@@ -35,6 +46,9 @@ def make(m,low):
     L,W,R,F,B,H,C,roof=spec[m]
     bug=m==1
     def waist(z):
+        if m>=2:
+            # Individual belt line and bonnet drop.
+            return B+(.058,.07,.042,.026)[m-2]*max(0,-z)-(.052,.058,.050,.041)[m-2]*max(0,z)-(.177,.189,.127,.135)[m-2]*max(0,z-.94)**1.4
         if bug:return min(.955,.955-.42*max(0,abs(z)-1.05)**2)
         return B-.06*max(0,z+.1)-.18*max(0,z-.91)**1.5-.14*max(0,-z-L+.32)
     def width(z):
@@ -45,7 +59,7 @@ def make(m,low):
         [],
         [(.375,.547,.58,0),(.475,.506,.647,0),(.683,.51,.694,.038),(.775,.54,.696,.18)],
         [(.297,.503,.565,0),(.45,.493,.652,0),(.667,.529,.705,.032),(.785,.57,.726,.198)],
-        [(.32,.468,.539,0),(.405,.46,.609,0),(.56,.466,.664,0),(.683,.484,.64,.022),(.77,.511,.583,.177)],
+        [(.357,.478,.537,0),(.399,.464,.63,0),(.477,.455,.674,0),(.565,.46,.684,0),(.642,.475,.656,.013),(.698,.50,.595,.048),(.756,.524,.579,.167)],
         [(.367,.48,.605,0),(.635,.482,.632,0),(.722,.485,.627,.034),(.759,.512,.609,.115)]
     ][m]
     # Wheel opening follows the tyre. Chamfer both shoulder and sill.
@@ -71,7 +85,7 @@ def make(m,low):
                         a=i*pi/10
                         return s*(W+.005),.302+r*sin(a),axle+r*cos(a)
                     quad(ink,arch(j,.333),arch(j+1,.333),arch(j,.36),arch(j+1,.36))
-            for y,h,c in [(.25,.065,ink),(.53,.038,chrome if bug else ink),(.538,.009,0xff5532 if not m else 0x879098)]:
+            for y,h,c in [(.25,.065,ink),(.49 if m>=2 else .53,.021 if m in (2,3) else .038,chrome if bug else ink),(.497 if m>=2 else .538,.009,0xff5532 if not m else 0x879098)]:
                 x=s*(W+(.01 if not bug else -.14))
                 quad(c,(x,y-h,R+.36),(x,y-h,F-.36),(x,y+h,R+.36),(x,y+h,F-.36))
         # Rounded roof crown, body-coloured pillars, glass and reflected sky.
@@ -84,7 +98,23 @@ def make(m,low):
             front=i==len(roof)-2
             for j in (1,2):
                 col=tint(C,1.19 if j==1 else 1.08)
-                if j==2 and (front or (back and (not bug or i==1))):
+                if m>=2 and back:
+                    # Painted shoulders taper inwards to the rear glass.
+                    def hatch(t,u):
+                        return mix(mix(a[1],a[3],u),mix(b[1],b[3],u),t)
+                    if j==1:
+                        for l,r,w0,w1 in [(0,.07,.21,.141),(.07,.78,.141,.072),(.78,.93,.072,.123),(.93,1,.123,.176)]:
+                            def ht(t,u):
+                                x,y,z=hatch(t,u)
+                                return x,y+.023,z-.035
+                            quad(ink,ht(l,w0-.044),ht(l,1),ht(r,w1-.044),ht(r,1))
+                            if l>0 and r<1:
+                                def pane(t,u):
+                                    x,y,z=ht(t,u)
+                                    return x,y+.008,z-.009
+                                quad(0x263e54 if l<.78 else 0x506c85,pane(l,w0),pane(l,1),pane(r,w1),pane(r,1))
+                    quad(tint(C,1.04),a[j],a[j+1],b[j],b[j+1])
+                elif j==2 and (front or (back and (not bug or i==1))):
                     span(a[j],a[j+1],b[j],b[j+1],0,1,0,.10,ink)
                     span(a[j],a[j+1],b[j],b[j+1],0,1,.10,.93,0x274158)
                     span(a[j],a[j+1],b[j],b[j+1],0,1,.93,1,ink)
@@ -96,6 +126,10 @@ def make(m,low):
                         if back:
                             quad(ink,gl(.86,.15),gl(1,.15),gl(.86,.18),gl(1,.18))
                 else:quad(col,a[j],a[j+1],b[j],b[j+1])
+            if m>=2:
+                # Painted skin beneath the glazing.
+                quad(tint(C,.89),a[0],b[0],a[1],b[1])
+                continue
             if back:
                 quad(tint(C,.89),a[0],b[0],a[1],b[1])
                 continue
@@ -112,6 +146,38 @@ def make(m,low):
                 else:
                     for lo,hi,col in [(0,.075,ink),(.075,.76,0x203b52),(.76,.91,0x52748b),(.91,1,ink if not front else C)]:
                         span(a[0],b[0],a[1],b[1],u,v,lo,hi,col)
+        if m>=2:
+            for pane in windows[m]:
+                def glasspoint(p,t):
+                    z,l,h=p
+                    y=l+(h-l)*t
+                    for j,k in zip(roof,roof[1:]):
+                        if j[0]<=z<=k[0]:
+                            base=mix(cabin(j)[0],cabin(k)[0],(z-j[0])/(k[0]-j[0]))
+                            top=mix(cabin(j)[1],cabin(k)[1],(z-j[0])/(k[0]-j[0]))
+                            x=mix(base,top, min(1,max(0,(y-base[1])/max(.001,top[1]-base[1]))))[0]
+                            return x+s*.023,y,z
+                # Seal, reflected sky and shadow at the roof edge.
+                for l,r in zip(pane,pane[1:]):
+                    borders=[(0,.055,ink),(.055,.7,0x192f42),(.7,.94,0x335970),(.94,1,ink)]
+                    if low:borders=[(0,1,0x213a4e)]
+                    for bot,top,c in borders:
+                        quad(c,glasspoint(l,bot),glasspoint(r,bot),glasspoint(l,top),glasspoint(r,top))
+            if not low:
+                if s==1:
+                    # Fuel filler flap
+                    for i in range(10):
+                        def flap(j,r):
+                            return W+.005,.789+r*sin(j*pi/5),R-.094+r*cos(j*pi/5)
+                        quad(tint(C,.58),flap(i,.077),flap(i+1,.077),flap(i,.086),flap(i+1,.086))
+                for axle in (R,F):
+                    def lip(i,r):
+                        a=i*pi/10
+                        return s*(W+.013),.301+r*sin(a),axle+r*cos(a)
+                    size=(.38,.406,.419,.374)[m-2]
+                    for j in range(10):
+                        col=0x323542 if m==4 else tint(C,.81+.33*sin(pi*j/10))
+                        quad(col,lip(j,.354),lip(j+1,.354),lip(j,size),lip(j+1,size))
         if not low:
             # Gutter along the roof, two wipers and curved hood pressing.
             for j in range(2 if bug else 1,len(roof)-2):
@@ -134,11 +200,11 @@ def make(m,low):
                 quad(tint(C,.67),hood(j,0),hood(j+1,0),hood(j,.011),hood(j+1,.011))
                 quad(tint(C,1.24),hood(j,.011),hood(j+1,.011),hood(j,.024),hood(j+1,.024))
             x=s*(width(0)+.003)
-            for edge in ([-.34,.71] if m!=5 else [.71]):
+            for edge in ([[-.34,.71],[-.34,.71],[-.499,.752],[-.446,.731],[-.48,.798],[.71]][m]):
                 quad(tint(C,.48),(x,.263,edge),(x,.263,edge+.012),(x,B-.115,edge),(x,B-.115,edge+.012))
             if not bug:
                 quad(0xffa630,(x,.636,.815),(x,.636,.892),(x,.682,.815),(x,.682,.892))
-            for z in ([-1.021,-.205] if m==5 else [-.22]):
+            for z in ([-1.021,-.205] if m==5 else [[-.22],[-.22],[-.435],[-.391],[-.421]][m]):
                 quad(ink,(x,B-.16,z),(x,B-.16,z+.145),(x,B-.12,z),(x,B-.12,z+.145))
             if m==5:
                 # Door shut line, black rub strip and black recessed handles.
@@ -170,9 +236,20 @@ def make(m,low):
         plate(0,(waist(z)+.23)/2,z,w,(waist(z)-.23)/2,tint(C,.77))
         for s in (-1,1):
             x=s*(W-.013)
-            quad(chrome if bug else ink,(0,.29,z+side*.088),(x,.31,z+side*.036),(0,.435,z+side*.088),(x,.445,z+side*.036))
-            quad(chrome if bug else ink,(x,.31,z+side*.036),(s*W,.30,z-side*.32),(x,.445,z+side*.036),(s*W,.46,z-side*.32))
-            quad(chrome if bug else 0x444857,(0,.435,z+side*.088),(x,.445,z+side*.036),(0,.45,z-side*.064),(x,.46,z-side*.14))
+            if m>=2:
+                # Radiused bumper corners, with a separate upper moulding.
+                high=(.545,.535,.492,.444)[m-2] if side<0 else .443
+                trim=0x262b38 if m!=5 else 0x363840
+                contours=[(0,.096),(.49,.082),(.67,.049),(.754,-.01),(.798,-.136),(W+.003,-.297)]
+                for (x0,z0),(x1,z1) in zip(contours,contours[1:]):
+                    def bumper(x,t,h,d):
+                        return s*(x+d*x),h,z+side*(t+d*.5)
+                    for h,k,d,e,c in [(.199,.276,-.045,0,0x171c26),(.276,high-.052,0,.005,trim),(high-.052,high-.028,.005,.002,0x505563),(high-.028,high,.002,-.038,trim)]:
+                        quad(c,bumper(x0,z0,h,d),bumper(x1,z1,h,d),bumper(x0,z0,k,e),bumper(x1,z1,k,e))
+            else:
+                quad(chrome if bug else ink,(0,.29,z+side*.088),(x,.31,z+side*.036),(0,.435,z+side*.088),(x,.445,z+side*.036))
+                quad(chrome if bug else ink,(x,.31,z+side*.036),(s*W,.30,z-side*.32),(x,.445,z+side*.036),(s*W,.46,z-side*.32))
+                quad(chrome if bug else 0x444857,(0,.435,z+side*.088),(x,.445,z+side*.036),(0,.45,z-side*.064),(x,.46,z-side*.14))
             if bug:
                 # Conical headlight buckets and raised tail lamp pods on the wings.
                 for j in range(10):
@@ -201,7 +278,7 @@ def make(m,low):
                         oval(s*.284,.561,L+.07,.078,.079,white)
                         plate(s*.61,.259,L+.068,.092,.043,white)
         if side==1 and not bug:
-            gw=[.34,0,.374,.321,.304,.354][m]
+            gw=[.34,0,.374,.321,.259,.354][m]
             y=[.565,0,.551,.543,.515,.516][m]
             h=[.091,0,.046,.066,.048,.048][m]
             quad(ink,(-gw*.78,y-h,L+.027),(gw*.78,y-h,L+.027),(-gw,y+h,L+.027),(gw,y+h,L+.027))
@@ -235,22 +312,31 @@ def make(m,low):
         plate(0,.94,-1.95,.765,.031,ink)
         quad(ink,(-.76,.965,-1.95),(.76,.965,-1.95),(-.74,.965,-1.79),(.74,.965,-1.79))
     for s in (-1,1):
-        if bug or m==4:
+        if m>=2:
+            # Cross sections of each lamp: height, inside, outside, side return.
+            lamps={
+              2:[(.565,.536,.69,.094),(.61,.503,.731,.169),(.748,.489,.759,.207),(.841,.474,.755,.221),(.911,.459,.737,.216),(.97,.506,.694,.19)],
+              3:[(.54,.606,.709,.076),(.617,.55,.754,.171),(.756,.535,.761,.184),(.811,.532,.754,.192),(.91,.525,.683,.162),(.984,.503,.593,.097)],
+              4:[(.48,.515,.706,.097),(.521,.472,.746,.149),(.629,.456,.768,.181),(.694,.461,.761,.155),(.805,.502,.716,.094),(.856,.56,.646,.05)],
+              5:[(.458,.438,.685,.156),(.50,.446,.719,.188),(.592,.46,.734,.218),(.657,.478,.75,.234),(.758,.49,.745,.219),(.802,.524,.709,.201)]}[m]
+            for j,(a,b) in enumerate(zip(lamps,lamps[1:])):
+                def point(row,k):
+                    y,x,r,d=row
+                    rim=min(.792,r+.041)
+                    return (s*(x,r,rim)[k],y,-L+(-.043,-.017,d)[k])
+                col=[0x861624,red,0xff9b32 if m in (2,5) else 0x7e1425,red,0xb8172c][j]
+                quad(col,point(a,0),point(a,1),point(b,0),point(b,1))
+                quad(tint(col,.75),point(a,1),point(a,2),point(b,1),point(b,2))
+                if j==2:
+                    plate(s*(a[1]+.06),(a[0]+b[0])/2,-L-.046,.042,.021,white)
+            if m==4 and s==1:
+                plate(0,.784,-L-.062,.022,.109,ink)
+        elif bug:
             x=s*(.675 if bug else .63)
             dz=.316 if bug else 0
             oval(x,.616,-L-.026+dz,.123,.137 if bug else .158,ink)
             oval(x,.62,-L-.029+dz,.108,.122 if bug else .143,red)
             plate(x,.648,-L-.033+dz,.091,.019,0xffac45 if bug else chrome)
-        elif m==5:
-            # Low wraparound lamps below the glass, amber centre and reverse lens.
-            def lens(u,t,wrap=False):
-                x=.443+.242*u+.032*t
-                return (s*(.795 if wrap else x),.469+.34*t,-L+(.192+.078*t if wrap else -.023))
-            for a,b,col in [(0,.06,ink),(.06,.33,red),(.33,.51,0xff9120),(.51,.94,red),(.94,1,ink)]:
-                quad(col,lens(0,a),lens(1,a),lens(0,b),lens(1,b))
-                quad(tint(col,.84),lens(1,a),lens(1,a,True),lens(1,b),lens(1,b,True))
-            plate(.514*s,.532,-L-.026,.052,.026,white)
-
         else:
             # Distinct lamp clusters.
             x0,x1,y0,y1=[(.31,.72,.554,.725),(0,0,0,0),(.50,.745,.642,.928),(.574,.74,.595,.957),(0,0,0,0)][m]
@@ -274,14 +360,17 @@ def make(m,low):
             plate(.329,yy,-L-.043,.057,.012,chrome)
             plate(0,yy-.01,-L-.048,.061,.016,ink)
             plate(0,waist(-L)-.014,-L-.021,.43,.01,tint(C,.54))
-            if m==4:plate(0,.609,-L-.038,.481,.142,0x293440)
+            if m==4:
+                plate(0,.616,-L-.038,.455,.13,0x293440)
+                plate(0,.736,-L-.045,.448,.013,0x474e54)
+            if m==3:plate(0,.62,-L-.048,.235,.011,tint(C,.6))
             if m==2:plate(0,.483,-L-.026,.485,.009,tint(C,.48))
         if bug:
             plate(0,.724,-L-.031,.054,.018,chrome)
         if m!=1:
             # Rear wiper on the slanted glass
             z0,h0,_=roof[0];z1,h1,_=roof[1]
-            def blade(x,t):return x,h0+(h1-h0)*t+.034,z0+(z1-z0)*t-.02
+            def blade(x,t):return x,h0+(h1-h0)*t+.034,z0+(z1-z0)*t-(.088 if m>=2 else .02)
             quad(ink,blade(-.42,.15),blade(.05,.105),blade(-.42,.19),blade(.05,.145))
         for k in range(7):plate((k-3)*.044,py,-L-.102,.012,.029,ink)
         if m==5:

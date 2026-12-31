@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3 — Revisão de carrocerias
+- Novos perfis de teto, vidros laterais e traseiros, arcos de roda, para-choques e lanternas do Palio, Celta, Corsa Wind e Fiesta 95.
+- Malhas completas e simplificadas do Gol GTS e Fusca preservadas.
+- Galeria atualizada em docs/screenshots.
+
+
 ## 0.9.2 — Fiesta 95 e garagem 360°
 - Fiesta 1.3 espanhol de quatro portas substitui a carroceria de 2005.
 - Seis dianteiras próprias, retrovisores, frisos, capôs, rodas e traseiras revisados.

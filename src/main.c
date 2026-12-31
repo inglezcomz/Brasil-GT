@@ -6,6 +6,9 @@
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
+#include <dc/sound/sound.h>
+#include <dc/sound/sfxmgr.h>
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 
@@ -34,6 +37,9 @@ static float progress=0, sideways=0, velocity=0, fuel=100, turbo_left=0;
 static float cam_x, cam_z, sin_dir, cos_dir;
 static float player_x,player_z,player_heading,cam_heading;
 static int lap_gate=0;
+static int rival_laps[11], race_ticks=0, fps=0, frames=0, menu=0, muted=0;
+static sfxhnd_t music_fx, hit_fx, boost_fx, engine_fx;
+static int audio_tick=0;
 static float travel_heading, rival_lane[11], rival_speed[11];
 static int selected=0, started=0, finished=0, lap=0, nitro=3;
 static float rivals[11], lateral_speed=0, steer=0, camera_height=4;
@@ -41,7 +47,7 @@ static int camera=0, impact=0;
 static const float grip[6]={0.85f,0.65f,0.95f,1.0f,0.92f,0.88f};
 static float clamp(float v,float lo,float hi){return fmaxf(lo,fminf(hi,v));}
 static float segment_length(int i){return hypotf(tx[(i+1)%TRACK]-tx[i],tz[(i+1)%TRACK]-tz[i]);}
-static void reset_rivals(void){for(int k=0;k<11;k++){rivals[k]=TRACK-4-k*1.5f;rival_lane[k]=(k%3-1)*4;rival_speed[k]=0;}}
+static void reset_rivals(void){for(int k=0;k<11;k++){rivals[k]=TRACK-4-k*1.5f;rival_lane[k]=(k%3-1)*4;rival_speed[k]=0;rival_laps[k]=-1;}}
 
 static void v(float x,float y,float z,uint32_t c,int end) {
     pvr_vertex_t pt; memset(&pt,0,sizeof(pt));
@@ -100,6 +106,26 @@ static void rect(float x,float y,float w,float h,uint32_t col) {
     v(x,y,0.95f,col,0);v(x+w,y,0.95f,col,0);
     v(x,y+h,0.95f,col,0);v(x+w,y+h,0.95f,col,1);
 }
+static const unsigned char glyph[36][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{15,16,16,16,16,16,15},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{15,16,16,23,17,17,15},{17,17,17,31,17,17,17},{31,4,4,4,4,4,31},{7,2,2,2,18,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},{30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,27,17},{17,17,10,4,10,17,17},{17,17,10,4,4,4,4},{31,1,2,4,8,16,31},{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14}};
+static const char *names[]={"GOL GTS","FUSCA","PALIO","CELTA","CORSA","FIESTA"};
+static void lettering(int x,int y,int scale,const char *str,uint32_t col){
+    for(;*str;str++,x+=6*scale){
+        int c=*str,idx=c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?c-'0'+26:-1;
+        if(idx>=0)for(int r=0;r<7;r++){
+            int bits=glyph[idx][r];
+            for(int k=0;k<5;){if(!(bits&(16>>k))){k++;continue;}
+                int j=k+1;while(j<5&&(bits&(16>>j)))j++;
+                rect(x+k*scale,y+r*scale,(j-k)*scale,scale,col);k=j;}
+        }else if(c==':'||c=='.'){rect(x+2*scale,y+5*scale,scale,scale,col);if(c==':')rect(x+2*scale,y+2*scale,scale,scale,col);}
+        else if(c=='/')for(int k=0;k<5;k++)rect(x+(4-k)*scale,y+(k+1)*scale,scale,scale,col);
+    }
+}
+static void audio_init(void){
+    snd_init();
+    music_fx=snd_sfx_load("/cd/music.wav");hit_fx=snd_sfx_load("/cd/hit.wav");
+    boost_fx=snd_sfx_load("/cd/boost.wav");engine_fx=snd_sfx_load("/cd/engine.wav");
+}
+static void play(sfxhnd_t h,int vol){if(h&&!muted)snd_sfx_play(h,vol,128);}
 static void init_track(void) {
     for(int i=0;i<TRACK;i++) {
         float t=(2*PI*i)/TRACK;
@@ -389,7 +415,7 @@ static void scenery(int i){
 }
 static void reset(void) {
     progress=0; sideways=0;velocity=0;fuel=100;nitro=3;
-    lap=0;started=0;finished=0;turbo_left=0; lateral_speed=0; steer=0; impact=0; reset_rivals();place_player();
+    lap=0;started=0;finished=0;race_ticks=0;menu=0;turbo_left=0; lateral_speed=0; steer=0; impact=0; reset_rivals();place_player();
 }
 int main(int argc,char **argv) {
     (void)argc;(void)argv;
@@ -398,6 +424,7 @@ int main(int argc,char **argv) {
     pvr_poly_cxt_col(&ctx,PVR_LIST_OP_POLY);
     ctx.gen.culling=PVR_CULLING_NONE;
     pvr_poly_compile(&header,&ctx);
+    audio_init();
     init_pencil();
     init_track();
     place_player();
@@ -405,6 +432,7 @@ int main(int argc,char **argv) {
     uint32_t previous=0,pending=0;
     uint64_t last_us=timer_us_gettime64();
     double accumulator=0;
+    uint64_t fps_start=last_us;
     while(1) {
         maple_device_t *dev=maple_enum_type(0,MAPLE_FUNC_CONTROLLER);
         cont_state_t *state=dev?(cont_state_t*)maple_dev_status(dev):NULL;
@@ -414,24 +442,29 @@ int main(int argc,char **argv) {
         uint64_t now=timer_us_gettime64();
         double elapsed=(double)(now-last_us)/1000000.0;
         last_us=now;
+        frames++;if(now-fps_start>=1000000){fps=(int)(frames*1000000ULL/(now-fps_start));frames=0;fps_start=now;}
         if(elapsed>.25)elapsed=.25;
         accumulator+=elapsed;
         int steps=0;
         while(accumulator>=1.0/60.0 && steps<15){
         accumulator-=1.0/60.0;steps++;
         uint32_t pressed=pending;pending=0;
+        if(pressed & CONT_X)muted=!muted;
+        if(++audio_tick>=480){audio_tick=0;play(music_fx,85);}
         if(pressed & CONT_Y) camera=(camera+1)%3;
         if(impact>0) impact--;
         if(!started) {
             if(pressed & CONT_DPAD_LEFT) selected=(selected+5)%6;
             if(pressed & CONT_DPAD_RIGHT) selected=(selected+1)%6;
-            if(pressed & CONT_START) started=1;
+            if(pressed & CONT_START){if(menu==0)menu=1;else{started=1;play(music_fx,85);audio_tick=0;}}
         } else if(!finished) {
+            race_ticks++;
+            if(race_ticks%30==0 && velocity>3)play(engine_fx,(int)(25+velocity));
             float gas=state?state->rtrig/255.0f:0;
             float brake=state?state->ltrig/255.0f:0;
             if(buttons & CONT_DPAD_UP) gas=1;
             if(buttons & CONT_DPAD_DOWN) brake=1;
-            if((pressed & CONT_A) && nitro) {nitro--;turbo_left=2.0f;}
+            if((pressed & CONT_A) && nitro) {nitro--;turbo_left=2.0f;play(boost_fx,180);}
             turbo_left=fmaxf(0,turbo_left-1.0f/60);
             velocity+=((fuel>0?gas*acceleration[selected]:0)-brake*22-2+
                          (turbo_left>0?18:0))/60;
@@ -460,7 +493,7 @@ int main(int argc,char **argv) {
                 player_x-=excess*cosf(track_heading);
                 player_z+=excess*sinf(track_heading);
                 sideways=clamp(sideways,-9.1f,9.1f);
-                if(impact==0){velocity*=.60f;impact=18;}else velocity*=.96f;
+                if(impact==0){velocity*=.60f;impact=18;play(hit_fx,150);}else velocity*=.96f;
             }
             if(progress>TRACK*.4f && progress<TRACK*.6f)lap_gate=1;
             if(old_progress>TRACK-5 && progress<5 && lap_gate &&
@@ -484,14 +517,14 @@ int main(int argc,char **argv) {
                 rival_lane[k]+=(lane_target-rival_lane[k])*.018f;
                 rival_speed[k]+=(desired-rival_speed[k])*.025f;
                 rivals[k]+=rival_speed[k]/(60*segment_length((int)rivals[k]));
-                if(rivals[k]>=TRACK)rivals[k]-=TRACK;
+                if(rivals[k]>=TRACK){rivals[k]-=TRACK;rival_laps[k]++;}
                 float delta=rivals[k]-progress;
                 if(delta>TRACK/2)delta-=TRACK;
                 if(delta<-TRACK/2)delta+=TRACK;
                 float longitudinal=delta*len;
                 float off=rival_lane[k];
                 if(fabsf(longitudinal)<4.1f && fabsf(sideways-off)<1.9f){
-                    if(impact==0){velocity*=0.72f;impact=18;}
+                    if(impact==0){velocity*=0.72f;impact=18;play(hit_fx,150);}
                     float newoff=clamp(off+(sideways>=off?1.95f:-1.95f),-9.1f,9.1f);
                     player_x+=(newoff-sideways)*cosf(track_heading);
                     player_z-=(newoff-sideways)*sinf(track_heading);
@@ -539,15 +572,34 @@ int main(int argc,char **argv) {
         if(impact>0){rect(0,0,640,5,0xffb84b3c);for(int j=0;j<5;j++){rect(8+j*5,180+j*13,12,2,0xff665044);rect(620-j*5,180+j*13,12,2,0xff665044);}}
         if(turbo_left>0){for(int j=0;j<6;j++){rect(8,100+j*43,18+j*3,2,0xffa69b83);rect(614-j*3,100+j*43,18+j*3,2,0xffa69b83);}}
         material=PAPER;
-        paper_rect(12,10,222,64,.90f,0xfff4e9ce);
-        paper_rect(430,10,202,28,.90f,0xfff4e9ce);
-        rect(20,20,204,12,0xff514a43);
-        rect(22,22,fuel*2,8,0xff65844f);
-        rect(20,40,velocity*3,8,0xff58534e);
-        for(int i=0;i<nitro;i++)rect(20+i*22,56,18,8,0xff547c9b);
-        for(int i=0;i<8;i++)rect(440+i*22,20,18,10,i<lap?0xff33cc55:0xff444444);
-        if(!started)for(int i=0;i<6;i++)rect(150+i*58,420,50,i==selected?30:18,palette[i]);
-        if(finished)rect(220,180,200,20,0xffffcc00);
+        char buf[64];uint32_t ink=0xff514a43;
+        if(started){
+            paper_rect(12,10,222,86,.90f,0xfff4e9ce);
+            paper_rect(430,10,202,72,.90f,0xfff4e9ce);
+            lettering(20,16,2,"COMBUSTIVEL",ink);
+            rect(20,34,204,10,ink);rect(22,36,fuel*2,6,0xff65844f);
+            snprintf(buf,sizeof(buf),"%03d KM/H",(int)(velocity*3.6f));lettering(20,50,3,buf,ink);
+            lettering(20,78,1,"NITRO",ink);
+            for(int i=0;i<nitro;i++)rect(65+i*22,78,18,8,0xff547c9b);
+            int rank=1;for(int k=0;k<11;k++)if(rival_laps[k]*TRACK+rivals[k]>lap*TRACK+progress)rank++;
+            snprintf(buf,sizeof(buf),"POS %02d/12",rank);lettering(440,16,2,buf,ink);
+            snprintf(buf,sizeof(buf),"VOLTA %d/8",lap<8?lap+1:8);lettering(440,36,2,buf,ink);
+            snprintf(buf,sizeof(buf),"%02d:%02d  FPS %d",race_ticks/3600,(race_ticks/60)%60,fps);lettering(440,59,1,buf,ink);
+        }else{
+            paper_rect(70,25,500,110,.90f,0xfff4e9ce);
+            lettering(145,40,5,"BRASIL GT",ink);
+            lettering(150,87,2,"COLORED PENCIL EDITION",ink);
+            paper_rect(70,340,500,125,.90f,0xfff4e9ce);
+            if(menu==0){lettering(165,360,3,"START PARA JOGAR",ink);lettering(140,400,2,"X AUDIO  Y CAMERA",ink);}
+            else{
+                lettering(90,350,2,"ESCOLHA SEU CARRO",ink);
+                lettering(90,375,3,names[selected],palette[selected]);
+                for(int i=0;i<6;i++)rect(90+i*77,410,62,i==selected?20:10,palette[i]);
+                lettering(90,440,2,"D PAD  START CORRER",ink);
+            }
+        }
+        if(finished){paper_rect(100,150,440,155,.90f,0xfff4e9ce);lettering(140,170,4,"FIM DA CORRIDA",ink);
+            snprintf(buf,sizeof(buf),"TEMPO %02d:%02d",race_ticks/3600,(race_ticks/60)%60);lettering(160,230,3,buf,ink);lettering(155,275,2,"START PARA VOLTAR",ink);}
         pvr_list_finish();pvr_scene_finish();
     }
     return 0;

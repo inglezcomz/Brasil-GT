@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — Pencil rendering prototype
+- Native PowerVR RGB565 procedural 64x64 grain and crosshatch texture, modulated by surface color.
+- Textured car and scenery polygons, paper-like sky and ground, muted pencil palette.
+- No external assets or programmable shaders; visual and performance validation pending.
+- CDI 0.4.1.
+
 ## 0.4.0
 - Revised original speedway geometry, grandstands, pit buildings, trees, mountain scenery, covered tunnel section, colored roadside boards and start gantry/checkered line.
 - Distance culling for track and rival meshes.

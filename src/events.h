@@ -14,10 +14,11 @@ static void leave_race(void){
 }
 static void begin_race(void){
     if(!available(selected)||!cup_open(race_mode==CUP?cup:single_route/4))return;
-    reset_grid();started=1;menu=GARAGE;play(music_fx,85);audio_tick=0;
+    reset_grid();started=1;menu=GARAGE;
 }
 static void enter_front(void){
-    audio_tick=orbit_pause=held_ticks=alert=0;orbit=lift=0;field=letter=0;
+    menu_audio(1);
+    orbit_pause=held_ticks=alert=0;orbit=lift=0;field=letter=0;
     menu=profile.driver.name[0]?MAIN_MENU:LICENCE;
 }
 static void erase_letter(void){

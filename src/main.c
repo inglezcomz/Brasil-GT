@@ -47,7 +47,7 @@ static int orbit_pause;
 static int braking,hero;
 static int rival_laps[11], race_ticks=0, fps=0, frames=0, menu=0, muted=0;
 static sfxhnd_t music_fx, hit_fx, boost_fx, engine_fx;
-static int audio_tick=0;
+static int music_channel=-1;
 static float travel_heading, rival_lane[11], rival_speed[11];
 static int selected=0, started=0, finished=0, lap=0, nitro=3;
 static float rivals[11], lateral_speed=0, steer=0, camera_height=4;
@@ -159,10 +159,29 @@ static void lettering(int x,int y,int scale,const char *str,uint32_t col){
 }
 static void audio_init(void){
     snd_init();
+#ifndef BRASIL_GT_HOST
+    music_channel=snd_sfx_chn_alloc();
+#endif
     music_fx=snd_sfx_load("/cd/music.wav");hit_fx=snd_sfx_load("/cd/hit.wav");
     boost_fx=snd_sfx_load("/cd/boost.wav");engine_fx=snd_sfx_load("/cd/engine.wav");
 }
 static void play(sfxhnd_t h,int vol){if(h&&!muted)snd_sfx_play(h,vol,128);}
+/* A dedicated hardware loop keeps the menu playing across VMU writes. */
+static void menu_audio(int enable){
+#ifndef BRASIL_GT_HOST
+    if(music_channel<0||!music_fx)return;
+    snd_sfx_stop(music_channel);
+    if(enable&&!muted){
+        sfx_play_data_t data;
+        memset(&data,0,sizeof data);
+        data.chn=music_channel;data.idx=music_fx;
+        data.vol=188;data.pan=128;data.loop=1;data.freq=8000;
+        snd_sfx_play_ex(&data);
+    }
+#else
+    (void)enable;
+#endif
+}
 static void sample(float p,float *x,float *z,float *heading) {
     int i=((int)p)%TRACK,j=(i+1)%TRACK;
     float f=p-floorf(p);
@@ -567,8 +586,11 @@ static void scenery(int i){
 static void simulate(cont_state_t *state,uint32_t buttons,uint32_t pressed){
     if(++ui_ticks>=3600)ui_ticks=0;
     if(alert>0)alert--;
-    if((pressed&CONT_X)&&(started||menu!=LETTERS))muted=!muted;
-    if(++audio_tick>=480){audio_tick=0;play(music_fx,85);}
+    if((pressed&CONT_X)&&(started||menu!=LETTERS)){
+        muted=!muted;
+        if(muted)snd_sfx_stop_all();
+        menu_audio(!muted);
+    }
     if(pressed & CONT_Y) camera=(camera+1)%3;
     if(impact>0) impact--;
     if(!started){
@@ -583,7 +605,7 @@ static void simulate(cont_state_t *state,uint32_t buttons,uint32_t pressed){
         paused=1;
     }else{
         race_ticks++;
-        if(race_ticks%30==0 && velocity>3)play(engine_fx,(int)(25+velocity));
+        if(race_ticks%30==0 && velocity>3)play(engine_fx,(int)(132+velocity));
         float gas=state?state->rtrig/255.0f:0;
         float brake=state?state->ltrig/255.0f:0;
         if(buttons & CONT_DPAD_UP) gas=1;
@@ -797,8 +819,13 @@ int main(int argc,char **argv) {
             accumulator-=1.0/60.0;steps++;
             uint32_t pressed=pending;pending=0;
             simulate(state,buttons,pressed);
+            if(saved_this_frame){
+                /* The blocking VMU write is not part of the next flying lap. */
+                saved_this_frame=0;last_us=timer_us_gettime64();
+            }
         }
         if(!started && !menu){
+            menu_audio(0);
             enter_title(now);accumulator=0;
             opening(now,0);
             continue;

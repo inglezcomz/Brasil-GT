@@ -1,4 +1,5 @@
 /* A second VMS keeps the original profile intact during migration. */
+static int saved_this_frame;
 static int valid_profile(const Profile *p){
     const Driver *d=&p->driver;
     if(p->format!=PROFILE_ID||p->titles>=16||p->starters>=16||p->gold>=65536||
@@ -84,6 +85,7 @@ static void load_profile(void){
 }
 static void save_profile(void){
     if(!valid_profile(&profile))return;
+    saved_this_frame=1;
     maple_device_t *vmu=maple_enum_type(0,MAPLE_FUNC_MEMCARD);
     if(!vmu){save_note="SEM VMU   /   SESSAO";return;}
     int ok=read_profile(vmu,&check);

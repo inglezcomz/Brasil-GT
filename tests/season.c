@@ -12,14 +12,13 @@ static void press(unsigned b){simulate(NULL,b,b);}
 static void drive(int limit,int boost){
     cont_state_t pad={.rtrig=255};
     for(int k=0;k<650*60 && !finished && lap<limit;k++){
-        float h0,h1,x,z;
-        sample(progress,&x,&z,&h0);
-        sample(fmodf(progress+1,TRACK),&x,&z,&h1);
-        float curve=1.32f*tanhf(angle_wrap(h1-h0)*80/segment_length((int)progress));
-        float speed=velocity/52;
-        float wish=(curve*.395f*speed*speed-.29f*(sideways-1.35f))/(grip[selected]*1.44f);
-        if(fabsf(wish)<.035f||velocity<24)pad.joyx=0;
-        else pad.joyx=(int)clamp(copysignf(.15f+.92f*fabsf(wish),wish)*128,-127,127);
+        /* Follow the racing line using only controller input. */
+        float wish=(road_turn(progress,velocity)-.22f*(sideways-.85f)-1.15f*kd.yaw)
+                    /fmaxf(.25f,steering_rate(velocity,grip[selected],0));
+        wish=clamp(wish,-1,1);
+        float stick=(sqrtf(.72f*.72f+1.12f*fabsf(wish))-.72f)/.56f;
+        if(fabsf(wish)<.018f||velocity<12)pad.joyx=0;
+        else pad.joyx=(int)clamp(copysignf(.12f+.86f*stick,wish)*128,-127,127);
         simulate(&pad,0,boost && race_ticks%500==100 && race_mode!=TRIAL?CONT_A:0);
         assert(isfinite(progress) && progress>=0 && progress<TRACK);
         assert(fabsf(sideways)<9.2f);
@@ -64,19 +63,45 @@ static void award_fixture(int id,int finish){
     }
 }
 static void check_rules(void){
-    static const int expected[]={3,5,3,6,2,3,3,2};
+    static const int expected[]={3,5,3,6,2,3,3,2,3,2,2,2};
     static const int charges[]={2,5,3,4};
-    static const int metres[]={3000,1250,3145,905,5000,3200,3500,4310};
+    static const int metres[]={3000,1250,3145,905,5000,3200,3500,4310,3430,4450,3820,5476};
     assert(laps_for(3500)==3&&laps_for(3501)==2&&laps_for(5250)==2);
-    assert(laps_for(5251)==1&&laps_for(10500)==1&&!laps_for(10501));
+    assert(laps_for(5251)==2&&laps_for(5476)==2&&laps_for(10500)==2);
+    assert(!laps_for(0)&&!laps_for(-100));
+    for(int m=1;m<=16000;m++){
+        int n=laps_for(m);
+        assert(n>=2&&n<=6&&(m*n<=MAX_RACE_M||(n==2&&m>5250)));
+    }
     for(int i=0;i<ROUTES;i++){
         route=i;init_track();
-        assert(track_laps()>0 && course_m*track_laps()<=MAX_RACE_M);
-        if(i<8){
+        assert(track_laps()>=2 && (course_m*track_laps()<=MAX_RACE_M||i==11));
+        if(i<12){
             assert(track_laps()==expected[i] && mapped_n[i]<=96 && course_m==metres[i]);
             float length=0;
             for(int j=0;j<TRACK;j++)length+=segment_length(j);
             assert(fabsf(length-metres[i])<.05f);
+        }
+    }
+    /* Every section under a forward-facing camera must stay visible.
+       Sweep both ends of all sectors, across all three cameras. */
+    for(int r=0;r<ROUTES;r++){
+        route=r;init_track();
+        for(int i=0;i<TRACK;i++){
+            assert(ribbon_v[i]<ribbon_v[i+1]);
+            for(int t=0;t<20;t++){
+                float p=i+.05f*t,x,z,h,mx,my;
+                sample(p,&x,&z,&h);map_point(p,&mx,&my);
+                assert(fabsf(mx-96-(x-map_x)*map_scale)<.001f);
+                assert(fabsf(my-346+(z-map_z)*map_scale)<.001f);
+                sin_dir=sinf(h);cos_dir=cosf(h);
+                for(int cam=0;cam<3;cam++){
+                    float offset=cam?-.18f:4.8f;
+                    cam_x=x-offset*sin_dir;cam_z=z-offset*cos_dir;
+                    assert(visible_sector(i,555));
+                    assert(visible_sector((i+1)%TRACK,555));
+                }
+            }
         }
     }
     race_mode=GP;single_route=0;
@@ -86,18 +111,24 @@ static void check_rules(void){
     }
     selected=0;begin_race();
     assert(light_state()==RED && !camera);
-    press(CONT_Y);assert(camera);press(CONT_Y);assert(!camera);
+    press(CONT_Y);assert(camera==1);press(CONT_Y);assert(camera==2);press(CONT_Y);assert(!camera);
     press(CONT_START);int left=start_ticks;
     press(CONT_A);assert(!paused && start_ticks==PRE_GRID && start_ticks>left);
     press(CONT_START);press(0);assert(paused&&start_ticks==PRE_GRID);
     press(CONT_START);assert(!paused);
     float gap=rivals[0];
     for(int t=0;t<PRE_GRID;t++){
-        assert(light_state()==(t<60?RED:AMBER));
+        assert(light_state()==RED&&lit_columns()==1+t/LIGHT_STEP);
         simulate(NULL,CONT_DPAD_UP,CONT_A);
         assert(!race_ticks&&!velocity&&!progress&&nitro==2&&rivals[0]==gap);
     }
     assert(light_state()==GREEN);
+    assert(motor.rpm==950 && motor.gear==1);
+    for(int i=0;i<60;i++)revs(30,1,0,0,0);
+    assert(motor.gear==3&&motor.rpm>4600&&!motor.skid);
+    revs(50,1,0,1,.15f);assert(motor.skid>0);
+    contact_sound(25);assert(motor.contact>0);
+    reset_motor();
     simulate(NULL,CONT_DPAD_UP,CONT_A);
     assert(race_ticks==1&&velocity>0&&nitro==1&&cue_kind==BOOST_CALL&&cue_ttl);
     press(CONT_A);assert(nitro==1);
@@ -129,15 +160,23 @@ int main(void){
     Legacy old={.format=0x31475442,.titles=1,.starters=5,.gold=25,.records={55,0,0,0,1234,0,0,0,3456}};
     Profile migrated;
     migrate_profile(&old,&migrated);
-    assert(!migrated.records[4]&&!migrated.records[0]&&migrated.records[8]==3456&&migrated.past_gold==3);
+    assert(!migrated.records[4]&&!migrated.records[0]&&!migrated.records[8]&&migrated.past_gold==3);
     assert(migrated.podium[0]==3 && migrated.starters==5 && !migrated.driver.name[0]);
     migrated.format=PREVIOUS_ID;migrated.driver=(Driver){"BIA",26,0,6};
     migrated.records[1]=2300;migrated.records[4]=1155;migrated.ghosts[4].valid=1;
     migrated.gold=0x131;migrated.ghosts[1].valid=1;
     assert(import_97(&migrated)&&!import_97(&migrated));
     assert(!migrated.records[4]&&!migrated.ghosts[4].valid&&migrated.records[1]==2300);
-    assert(migrated.ghosts[1].valid&&migrated.past_gold==2&&migrated.gold==0x101);
-    assert(migrated.records[8]==3456&&migrated.podium[0]==3);
+    assert(migrated.ghosts[1].valid&&migrated.past_gold==3&&migrated.gold==1);
+    assert(!migrated.records[8]&&migrated.podium[0]==3);
+    migrated.format=V98_ID;migrated.past_gold=7;migrated.gold=0xa811;
+    migrated.records[4]=2000;migrated.ghosts[4].valid=1;
+    migrated.records[8]=2300;migrated.ghosts[8].valid=1;
+    migrated.records[12]=2100;migrated.ghosts[12].valid=1;
+    assert(import_98(&migrated)&&!import_98(&migrated));
+    assert(!migrated.records[8]&&!migrated.ghosts[8].valid&&migrated.past_gold==8);
+    assert(migrated.gold==0xa011&&migrated.records[4]==2000&&migrated.ghosts[4].valid);
+    assert(migrated.podium[0]==3&&migrated.records[12]==2100&&migrated.ghosts[12].valid);
     reset_grid();login();check_rules();assert(open_tracks()==4 && garage_mask()==23);
     press(CONT_A);assert(menu==LEVELS);press(CONT_DPAD_UP);assert(difficulty==EASY);
     press(CONT_A);assert(menu==GARAGE);
@@ -200,6 +239,11 @@ int main(void){
         }
         press(CONT_START);press(CONT_B);assert(menu==CIRCUITS&&!started);
     }
+    /* A held accelerator with a centred stick must run wide. */
+    single_route=4;race_mode=GP;selected=1;begin_race();
+    for(int t=0;t<60*30 && fabsf(sideways)<7.8f;t++)simulate(NULL,CONT_DPAD_UP,0);
+    assert(fabsf(sideways)>=7.8f);
+    leave_race();race_mode=TRIAL;
     assert(garage_mask()==1023 && count_bits(profile.gold)==16);
     int prev=0;
     for(int j=0;j<3;j++){
@@ -209,6 +253,6 @@ int main(void){
         float speed=rival_target(0,.45f);
         if(j){difficulty--;assert(rival_target(0,.45f)<speed);difficulty++;}
     }
-    puts("OK: 10.5 km cap, countdown, cameras, callouts, nitro, rolling finish");
+    puts("OK: track mesh, map, 10.5 km cap with 2 lap minimum, countdown, cameras, callouts, nitro, rolling finish");
     puts("OK: profiles, locks, bronze/silver/gold, 64 races, replay, 40 timed laps and AI");
 }

@@ -36,7 +36,8 @@ typedef struct {
     uint32_t past_gold;
 } Profile;
 #define PREVIOUS_ID 0x32475442u
-#define PROFILE_ID 0x33475442u
+#define V98_ID 0x33475442u
+#define PROFILE_ID 0x34475442u
 static Profile profile={.format=PROFILE_ID};
 static float boost_duration,fuel_cost;
 static int race_mode=CUP, cup, stage, single_route, slot, paused, opp_count=11, laps=4;

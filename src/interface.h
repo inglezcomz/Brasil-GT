@@ -234,7 +234,7 @@ static void showroom(void){
     band(379,21,8,68,-18,.85f,GOLD,FIRE);
     band(392,21,225,68,-18,.84f,NIGHT,TILE);
     lettering(42,33,3,"GARAGEM",MILK);
-    lettering(41,68,1,"BRASIL GT   /   1999 EDITION   /   0.9.8",TEAL);
+    lettering(41,68,1,"BRASIL GT   /   1999 EDITION   /   0.9.9",TEAL);
     portrait(profile.driver.face,307,28,53,1);
     lettering(409,37,2,modes[race_mode],SNOW);
     lettering(406,65,2,levels[difficulty],GOLD);
@@ -310,8 +310,9 @@ static void cockpit(int rank){
     }
     band(471,389,158,75,-19,.83f,NIGHT,0xff1d3652);
     for(int i=0;i<20;i++)
-        band(475+i*7,395,5,9,-3,.88f,i<velocity*18/top_speed[selected]?(i<15?GOLD:FIRE):0xff465674,NIGHT);
+        band(475+i*7,395,5,9,-3,.88f,i<motor.rpm/340.f?(i<15?GOLD:FIRE):0xff465674,NIGHT);
     snprintf(s,sizeof s,"%03d",(int)(velocity*3.6f));lettering(478,414,5,s,MILK);
+    snprintf(s,sizeof s,"%d",motor.gear);lettering(579,413,2,s,TEAL);
     lettering(572,434,1,"KM/H",GOLD);
     band(15,411,170,53,-10,.83f,NIGHT,TILE);
     if(!ghost){

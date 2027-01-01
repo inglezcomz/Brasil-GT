@@ -7,31 +7,36 @@ static void lens(float x,float y,float radius,float depth,uint32_t hi,uint32_t l
         v(x-half,yy,depth,col,0);v(x+half,yy,depth,col,i==12);
     }
 }
+/* Centre bar above the driving line. Red columns build left to right,
+   all five greens light on the very tick the grid is released. */
 static void start_lights(void){
-    int phase=light_state();
-    const uint32_t glow[]={0xffec392e,0xffffa325,0xff00cc82};
-    const uint32_t lit[]={0xffff6250,0xffffdf4a,0xff55ff95};
-    const uint32_t dim[]={0xff632e39,0xff605035,0xff155550};
-    const uint32_t dark[]={0xff351d31,0xff393334,0xff133843};
-    band(293,96,54,143,0,.844f,0xff96acbb,0xff516882);
-    band(295,98,50,139,0,.851f,0xff172940,0xff050b18);
-    for(int k=0;k<3;k++){
-        int y=123+44*k,on=phase-RED==k;
-        band(289,y-13,62,7,0,.858f,0xff384d67,INK);
-        lens(320,y,20,.86f,on?glow[k]:0xff050916,on?glow[k]:0xff374967);
-        lens(320,y,17.5f,.87f,INK,INK);
-        lens(320,y,15,.88f,on?lit[k]:dim[k],on?glow[k]:dark[k]);
-        if(on){
-            lens(315,y-7,4,.89f,SNOW,lit[k]);
-            for(int d=-1;d<=1;d+=2)for(int i=0;i<2;i++){
-                int x=316+d*(38+i*9);
-                band(x,y-8,6,16,d*5,.87f,lit[k],glow[k]);
-            }
+    const int go=light_state()==GREEN, cols=lit_columns();
+    const uint32_t glow[]={0xfff0172b,0xff00d481};
+    const uint32_t lit[]={0xffff624a,0xff75ff95};
+    const uint32_t dim[]={0xff522333,0xff143e3b};
+    const uint32_t dark[]={0xff271529,0xff0d252e};
+    band(161,107,318,5,0,.843f,ICE,0xff394958);
+    band(161,119,318,4,0,.843f,ICE,0xff475665);
+    for(int j=0;j<15;j++)
+        band(162+21*j+(j%2?18:0),111,3,9,j%2?-18:18,.844f,ICE,0xff677a8d);
+    band(203,103,234,95,0,.846f,0xffb5c9d3,0xff384e62);
+    band(205,105,230,91,0,.85f,0xff111a25,0xff080d15);
+    for(int j=0;j<5;j++){
+        int x=232+44*j;
+        band(x-21,108,42,85,0,.852f,0xff374454,0xff1b2631);
+        for(int k=0;k<2;k++){
+            int y=130+41*k, on=k?go:!go&&j<cols;
+            lens(x,y,19,.86f,0xff060915,on?glow[k]:0xff586371);
+            lens(x,y,16,.87f,on?lit[k]:dim[k],on?glow[k]:dark[k]);
+            if(on){
+                lens(x-4,y-7,4,.88f,SNOW,lit[k]);
+                lens(x+3,y+5,5,.88f,glow[k],lit[k]);
+            }else lens(x-4,y-7,3,.88f,0xff59606a,dim[k]);
         }
     }
-    if(phase==GREEN){
-        band(361,194,87,31,-8,.885f,TEAL,0xff09da77);
-        mid(401,199,3,"VAI!",INK);
+    if(go){
+        band(268,199,111,29,-8,.88f,TEAL,0xff05c974);
+        mid(320,203,3,"VAI!",INK);
     }
 }
 static void reaction(void){
@@ -53,58 +58,27 @@ static void map_point(float p,float *x,float *y){
     *x=96+(tx[i]+(tx[j]-tx[i])*q-map_x)*map_scale;
     *y=346-(tz[i]+(tz[j]-tz[i])*q-map_z)*map_scale;
 }
-static void pip(int x,int y,int size,float z,uint32_t col){
-    band(x-size-1,y-size+1,2*size+2,2*size-2,0,z,INK,INK);
-    band(x-size+1,y-size-1,2*size-2,2*size+2,0,z,INK,INK);
-    band(x-size,y-size+1,2*size,2*size-2,0,z+.001f,col,col);
-    band(x-size+1,y-size,2*size-2,2*size,0,z+.001f,col,col);
+static void pip(float x,float y,float size,float z,uint32_t col){
+    lens(x,y,size+.85f,z,INK,INK);
+    lens(x,y,size,z+.001f,col,col);
 }
 static void minimap(void){
-    /* Exact interpolated positions except at the grid and tight packs.
-       Separate touching pips by just enough to retain all 12 markers. */
-    int x[12],y[12];float px,py;
-    band(16,293,164,113,-5,.82f,NIGHT,INK);
-    band(16,293,164,2,0,.83f,TEAL,ICE);
+    /* Preserve the physical racing line, even when a pack overlaps. */
+    float px,py;
     route_map(96,346,1.f);
-    map_point(progress,&px,&py);x[0]=(int)(px+.5f);y[0]=(int)(py+.5f);
-    for(int id=1;id<=opp_count;id++){
+    for(int id=opp_count;id>0;id--){
         map_point(rivals[id-1],&px,&py);
-        int sx=(int)(px+.5f),sy=(int)(py+.5f);
-        /* Nearest-free slot, with a fixed tie-break for repeated frames. */
-        static const int8_t move[][2]={{0,0},{0,-7},{7,0},{0,7},{-7,0},
-            {6,-6},{6,6},{-6,6},{-6,-6},{0,12},{0,-12},{12,0},{-12,0},
-            {11,6},{11,-6},{-11,6},{-11,-6},{6,-11},{-6,-11},{6,11},{-6,11},
-            {11,11},{11,-11},{-11,11},{-11,-11}};
-        for(int m=0;m<(int)PTS(move);m++){
-            int good=1;
-            x[id]=sx+move[m][0];y[id]=sy+move[m][1];
-            for(int j=0;j<id;j++){
-                int dx=x[id]-x[j],dy=y[id]-y[j];
-                if(dx*dx+dy*dy<(j==0?60:30)){good=0;break;}
-            }
-            if(good)break;
-        }
-        int boss=id==1 && final_round();
-        pip(x[id],y[id],boss?4:2,boss?.936f:.921f,boss?FIRE:0xff62c2ff);
+        int boss=id==1&&final_round();
+        pip(px,py,boss?3.7f:2.1f,boss?.936f:.921f,boss?FIRE:0xff62c2ff);
     }
     float at,off;
     if(race_mode==TRIAL&&ghost_pose(&at,&off)){
         map_point(at,&px,&py);
-        pip((int)px,(int)py,4,.935f,TEAL);
+        pip(px,py,3.7f,.935f,TEAL);
     }
-    pip(x[0],y[0],5,.958f,GOLD);
-    band(x[0]-2,y[0]-2,4,4,0,.961f,0xfffff6c5,0xfffff6c5);
-    pip(28,397,3,.922f,GOLD);lettering(36,394,1,"VOCÊ",GOLD);
-    if(race_mode==TRIAL){
-        if(profile.ghosts[route].valid){
-            pip(84,397,3,.922f,TEAL);lettering(92,394,1,"FANTASMA",TEAL);
-        }
-    }else{
-        pip(76,397,3,.922f,0xff62c2ff);lettering(84,394,1,"GRID",ICE);
-        if(final_round()){
-            pip(122,397,3,.922f,FIRE);lettering(130,394,1,"CHEFE",FIRE);
-        }
-    }
+    map_point(progress,&px,&py);
+    pip(px,py,4.5f,.958f,GOLD);
+    lens(px,py,1.8f,.961f,MILK,MILK);
 }
 static void race_overlay(void){
     minimap();

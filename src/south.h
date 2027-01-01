@@ -37,12 +37,15 @@ static const Point2 floripa[]={
  {205,377},{247,382},{275,374}
 };
 #include "southeast.h"
+#include "central.h"
 static const Point2 *const mapped_line[]={porto,penha,londrina,floripa,
-    jacarepagua,lima_duarte,mogi_guacu,interlagos};
+    jacarepagua,lima_duarte,mogi_guacu,interlagos,
+    campo_grande,cuiaba,goiania,brasilia};
 #define PTS(a) (sizeof(a)/sizeof(*a))
 static const int mapped_n[]={PTS(porto),PTS(penha),PTS(londrina),PTS(floripa),
-    PTS(jacarepagua),PTS(lima_duarte),PTS(mogi_guacu),PTS(interlagos)};
-static const int mapped_metres[]={3000,1250,3145,905,5000,3200,3500,4310};
+    PTS(jacarepagua),PTS(lima_duarte),PTS(mogi_guacu),PTS(interlagos),
+    PTS(campo_grande),PTS(cuiaba),PTS(goiania),PTS(brasilia)};
+static const int mapped_metres[]={3000,1250,3145,905,5000,3200,3500,4310,3430,4450,3820,5476};
 static void build_mapped(int index){
     const Point2 *p=mapped_line[index];
     int n=mapped_n[index],m=n*12;

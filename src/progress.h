@@ -7,7 +7,7 @@ _Static_assert(sizeof(Profile)+640<=14*512,"VMU allocation exceeded");
 static int saved_this_frame;
 static int valid_profile(const Profile *p){
     const Driver *d=&p->driver;
-    if(p->format!=PROFILE_ID||p->past_gold>8||p->titles>=16||p->starters>=16||p->gold>=65536||
+    if(p->format!=PROFILE_ID||p->past_gold>12||p->titles>=16||p->starters>=16||p->gold>=65536||
        d->face>7||d->age<1||d->age>99||d->nation>=NATIONS||!d->name[0]||d->name[12])return 0;
     for(int i=0;i<CUPS;i++)if(p->podium[i]>3)return 0;
     for(int i=0;i<ROUTES;i++)if(p->ghosts[i].valid&&p->ghosts[i].car>=CARS)return 0;
@@ -17,15 +17,28 @@ static void migrate_profile(const Legacy *l, Profile *p){
     memset(p,0,sizeof *p);
     p->format=PROFILE_ID;p->titles=l->titles;p->starters=l->starters;p->gold=l->gold;
     for(int i=0;i<CUPS;i++)if(l->titles&(1u<<i))p->podium[i]=3;
-    p->past_gold=count_bits(l->gold&255u);p->gold&=~255u;
-    for(int i=8;i<ROUTES;i++)p->records[i]=l->records[i];
+    p->past_gold=count_bits(l->gold&4095u);p->gold&=~4095u;
+    for(int i=12;i<ROUTES;i++)p->records[i]=l->records[i];
 }
 static int import_97(Profile *p){
     if(p->format!=PREVIOUS_ID)return 0;
     p->format=PROFILE_ID;
-    p->past_gold=count_bits(p->gold&0xf0u);
-    p->gold&=~0xf0u;
-    for(int r=4;r<8;r++){
+    p->past_gold=count_bits(p->gold&0xff0u);
+    p->gold&=~0xff0u;
+    for(int r=4;r<12;r++){
+        p->records[r]=0;
+        memset(&p->ghosts[r],0,sizeof(Ghost));
+    }
+    return valid_profile(p);
+}
+/* The four provisional courses at indices 8..11 have been replaced.
+   Keep the driver's rewards, but never replay old coordinates on a new track. */
+static int import_98(Profile *p){
+    if(p->format!=V98_ID||p->past_gold>8)return 0;
+    p->format=PROFILE_ID;
+    p->past_gold+=count_bits(p->gold&0xf00u);
+    p->gold&=~0xf00u;
+    for(int r=8;r<12;r++){
         p->records[r]=0;
         memset(&p->ghosts[r],0,sizeof(Ghost));
     }
@@ -35,7 +48,8 @@ static int import_97(Profile *p){
 #ifndef BRASIL_GT_HOST
 #include <dc/vmu_pkg.h>
 #include <dc/vmufs.h>
-#define SAVE_NAME "BRGT98.VMS"
+#define SAVE_NAME "BRGT99.VMS"
+#define V98_NAME "BRGT98.VMS"
 #define PREVIOUS_NAME "BRGT97.VMS"
 #define OLD_NAME "BRGT1999.VMS"
 static const char *save_note="SEM VMU   /   SESSAO";
@@ -93,7 +107,14 @@ static void load_profile(void){
     int ok=read_profile(vmu,&check);
     if(ok==1)profile=check;
     if(!ok){
-        int prior=read_file(vmu,PREVIOUS_NAME,&check,V97_SIZE);
+        int prior=read_file(vmu,V98_NAME,&check,sizeof check);
+        if(prior){
+            if(prior<0 || !import_98(&check)){save_note="VMU   /   ERRO DE LEITURA";return;}
+            profile=check;
+            save_profile();saved_this_frame=0;
+            return;
+        }
+        prior=read_file(vmu,PREVIOUS_NAME,&check,V97_SIZE);
         if(prior){
             if(prior<0 || !import_97(&check)){save_note="VMU   /   ERRO DE LEITURA";return;}
             profile=check;

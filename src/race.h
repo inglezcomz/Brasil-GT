@@ -1,13 +1,14 @@
 /* Live race state. The timing and scoring systems only run between the
    green light and the finish stripe. 60 simulation ticks per second. */
-enum { PRE_GRID=120, RED, AMBER, GREEN };
+enum { RED, GREEN, LIGHT_STEP=32, PRE_GRID=5*LIGHT_STEP };
 enum { BOOST_CALL, PASS_CALL, BOSS_CALL, PEER_CALL };
 static int start_ticks,finish_rank,finish_order[12];
 static int cue_kind,cue_ttl,cue_rest,cue_no,pass_armed,queued_cue;
 static const char *callout;
 static int light_state(void){
-    return start_ticks>60?RED:start_ticks>0?AMBER:GREEN;
+    return start_ticks?RED:GREEN;
 }
+static int lit_columns(void){return start_ticks?1+(PRE_GRID-start_ticks)/LIGHT_STEP:5;}
 static void shout(int event){
     static const char *const words[][4]={
         {"AGORA VAI!","SEGURA ESSA!","PÉ EMBAIXO!","FOGO NA PISTA!"},

@@ -1,23 +1,40 @@
-import math, wave, struct, random
+import math, wave, struct, shutil
 from pathlib import Path
 Path("disc").mkdir(exist_ok=True)
-rng=random.Random(42)
 def write(name, seconds, fn,rate=22050):
     assert int(seconds*rate)<=65534  # Maximum number of samples in an AICA slot.
     with wave.open("disc/"+name+".wav","wb") as w:
         w.setparams((1,2,rate,0,"NONE","not compressed"))
         w.writeframes(b"".join(struct.pack("<h",int(max(-1,min(1,fn(i/rate)))*27000)) for i in range(int(seconds*rate))))
 def tone(f,t): return math.sin(2*math.pi*f*t)
-notes=[52,55,59,62,64,62,59,55,50,53,57,60,62,60,57,53]
-def music(t):
-    step=int(t*4)%len(notes); phase=t%0.25
-    f=440*2**((notes[step]-69)/12)
-    bass=440*2**((notes[(step//4)*4]-81)/12)
-    return (.20*tone(f,t)+.07*tone(f*2,t))*math.exp(-phase*5)+.22*tone(bass,t)+.16*tone(65,t)*math.exp(-(t%0.5)*22)+.06*(rng.random()*2-1)*math.exp(-phase*35)
-write("music",8,music,8000)
-write("hit",.35,lambda t:(rng.random()*2-1)*math.exp(-t*13)*.65)
-write("boost",.6,lambda t:.45*tone(180+700*t,t)*math.sin(math.pi*t/.6))
-write("engine",.48,lambda t:(.22*tone(95,t)+.12*tone(190,t)+.07*tone(285,t))*min(1,t*40,(.48-t)*40))
-# Short start-light beeps with click-free edges.
-write("ready",.15,lambda t:.45*tone(520,t)*min(1,t*160,(.15-t)*20))
-write("go",.38,lambda t:.46*tone(1040,t)*min(1,t*160,(.38-t)*12))
+# Free-running engine beds. The last 128 ms overlap the first 128 ms.
+# The motor was recorded at about 1,815 rpm, the air-cooled layer at
+# 3,300 rpm. Make a seamless wrap, including the additional harmonics.
+N=16384
+OVERLAP=2048
+def motor(file,start,cycles,gain,boxer):
+    with wave.open('assets/'+file+'.wav','rb') as w:
+        assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,2,16000)
+        w.setpos(start)
+        raw=[x[0]/32768 for x in struct.iter_unpack('<h',w.readframes(N+OVERLAP))]
+    assert len(raw)==N+OVERLAP
+    dc=sum(raw)/len(raw)
+    for i in range(N):
+        base=raw[i+OVERLAP]
+        if i>=N-OVERLAP:
+            blend=(1-math.cos((i-N+OVERLAP)*math.pi/OVERLAP))*.5
+            base+=(raw[i-N+OVERLAP]-base)*blend
+        t=i/N
+        pulse=.054*tone(cycles*2,t)+.032*tone(cycles*4,t)+.017*tone(cycles*6,t)
+        if boxer:pulse+=.071*tone(cycles,t)+.047*tone(cycles*3,t)
+        yield int(29000*math.tanh((base-dc)*gain+pulse))
+with open('disc/power.dat','wb') as f:
+    for buf in (motor('motor',0,31,1.25,False),motor('fusca',16100,56,130,True)):
+        f.write(struct.pack('<%dh'%N,*buf))
+shutil.copyfile('assets/impact.wav','disc/hit.wav')
+shutil.copyfile('assets/skid.wav','disc/skid.wav')
+for retired in ('music','engine'):
+    Path('disc/'+retired+'.wav').unlink(missing_ok=True)
+write("boost",.6,lambda t:.37*tone(180+700*t,t)*math.sin(math.pi*t/.6))
+write("ready",.15,lambda t:.38*tone(520,t)*min(1,t*160,(.15-t)*20))
+write("go",.38,lambda t:.38*tone(1040,t)*min(1,t*160,(.38-t)*12))

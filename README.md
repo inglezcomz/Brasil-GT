@@ -1,30 +1,94 @@
 # Brasil GT — Dreamcast
 
-**0.9.6 · Abertura e tela de título**  
-Corrida arcade em C com KallistiOS e PowerVR. Uma produção atual da Momentum Lab que imagina um jogo de corrida brasileiro de 1999. Dez carros, quatro copas e dezesseis circuitos fictícios. A direção usa a adaptação do KartCore 1.1.0 do Inglez Kart Engine.
+**0.9.7 · Pilotos e Copa Sul**
 
-![Tela de título na Praia Brava](docs/screenshots/titulo-0.9.6.png)
+Corrida arcade da Momentum Lab em C, KallistiOS e PowerVR. O projeto imagina uma produção brasileira de 1999 para o Dreamcast. A direção adapta o KartCore 1.1.0 do Inglez Kart Engine.
 
-## Como jogar
+![Menu principal com os seis modos](docs/screenshots/menu-0.9.7.png)
 
-Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.6](https://github.com/inglezcomz/Brasil-GT/actions/runs/53133591183). Extraia o ZIP e abra `Brasil-GT-0.9.6.cdi` no Flycast. A abertura dura 22 segundos. Para começar em Serra Dourada com o Gol GTS, pressione START uma vez no título e outra na garagem.
+## Começar a jogar
 
-| Tela | Comando | Ação |
+Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.7](https://github.com/inglezcomz/Brasil-GT/actions/runs/53138661390). Extraia o ZIP e abra `Brasil-GT-0.9.7.cdi` no Flycast. START pula a abertura. Na tela de título, pressione START para entrar.
+
+Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nacionalidade e confirme. Há quatro homens e quatro mulheres. O retrato e os dados do piloto servem apenas para personalizar o perfil. Na próxima partida com o mesmo VMU o jogo abre o menu principal.
+
+| Criar piloto | Digitar o nome |
+| --- | --- |
+| ![Os oito retratos](docs/screenshots/piloto-0.9.7.png) | ![Teclado na tela](docs/screenshots/teclado-0.9.7.png) |
+| **Dificuldade** | **Escolha do carro** |
+| ![Três níveis](docs/screenshots/dificuldade-0.9.7.png) | ![GTS na garagem](docs/screenshots/garagem-0.9.7.png) |
+
+## Controles
+
+| Onde | Comando | Ação |
 | --- | --- | --- |
-| Abertura | START | Pular o filme e ir ao título |
-| Título | START | Entrar na garagem |
-| Garagem | B | Voltar à demonstração das pistas |
-| Garagem | Esquerda e direita | Percorrer os dez carros, incluindo a prévia dos bloqueados |
-| Garagem | Analógico e gatilho L | Girar e elevar a câmera. A rotação automática volta após três segundos. |
-| Garagem | A | Abrir modos e pistas |
-| Eventos | Cima e baixo | Escolher Grande Prêmio, Campeonato ou Contra o Relógio |
-| Eventos | Esquerda e direita | Escolher a pista ou a copa |
-| Eventos | START ou B | Correr com o carro disponível ou voltar à garagem |
+| Cadastro | Cima e baixo | Selecionar o campo |
+| Cadastro | Esquerda e direita | Trocar retrato, idade ou país |
+| Cadastro | A ou START | Usar A para avançar ou START para salvar quando o nome estiver pronto |
+| Teclado | Direcional, A, X e START | Navegar, inserir, apagar e concluir o nome de até 12 caracteres |
+| Menu | Direcional, A e B | Escolher, confirmar e voltar |
+| Garagem | Esquerda e direita | Percorrer os dez carros e ver requisitos |
+| Garagem | Analógico e gatilho L | Girar e elevar a câmera |
+| Garagem | A ou START | Escolher campeonato ou pista |
+| Campeonatos | Cima e baixo | Escolher uma das quatro copas |
+| Campeonatos | Esquerda e direita | Consultar os quatro traçados da copa |
+| Arcade e Ghost Mode | Cima e baixo, esquerda e direita | Trocar de pista ou de região |
+| Prova escolhida | START ou A | Largar na pista selecionada ou iniciar a copa na primeira etapa |
 | Corrida | R e L ou cima e baixo | Acelerar e frear |
 | Corrida | Analógico ou direcional | Virar |
 | Corrida | A, Y e X | Acionar o nitro, mudar a câmera e alternar o áudio |
-| Corrida | START | Pausar ou continuar |
-| Pausa | A ou B | Reiniciar a etapa ou abandonar a prova e voltar à garagem |
+| Corrida | START | Pausar e retomar |
+| Pausa | A ou B | Reiniciar a etapa ou sair da sessão |
+| Resultado | START ou A | Avançar para a próxima prova ou voltar ao seletor |
+
+## Modos de jogo
+
+Depois de escolher o modo, defina a dificuldade, escolha o carro e selecione o campeonato ou a pista.
+
+- **Campeonatos** reúne quatro provas com doze carros. O chefe participa do grid da final. O pódio na soma dos pontos abre o campeonato seguinte. O ouro também libera o carro do chefe.
+- **Arcade** permite uma corrida avulsa nas pistas das copas abertas. Cada prova tem de quatro a seis voltas.
+- **Ghost Mode** permite voltas ilimitadas, sem adversários físicos, nitro ou consumo de combustível. Cada passagem válida registra o tempo da volta. Ao melhorar a marca, você passa a disputar com o fantasma da sua melhor volta naquela pista. Ele aparece em azul, sem colisão. Use START e depois B para encerrar.
+- **Modo Carreira**, **Tela Dividida** para até quatro jogadores locais e **Multiplayer Online** aparecem como **Em breve**. Os recordes são locais. A versão atual não inclui ranking online.
+
+No Arcade e nos Campeonatos, a dificuldade muda a velocidade dos rivais, o ritmo nas curvas e a aceleração na saída. No Ghost Mode, ela ajusta o tempo para ouro. O recorde é compartilhado entre níveis e carros na mesma pista.
+
+| Escolha do Arcade | Ghost na segunda volta |
+| --- | --- |
+| ![Somente pistas liberadas](docs/screenshots/arcade-0.9.7.png) | ![Fantasma da primeira volta](docs/screenshots/ghost-0.9.7.png) |
+| **Recorde da pista** | **Corrida em Porto Alegre** |
+| ![Recorde local](docs/screenshots/recorde-0.9.7.png) | ![Porto Alegre](docs/screenshots/corrida-0.9.7.png) |
+
+## Campeonato 1 · Região Sul
+
+Os mapas de Tarumã, Penha, Londrina e Ingleses serviram de referência para os traçados. As distâncias são valores de jogo, e as curvas foram adaptadas à largura dos carros e ao controle arcade. Porto Alegre é o nome da primeira etapa no jogo. Penha segue o sentido invertido indicado pelas setas.
+
+| Etapa | Cidade | Estado | Extensão no jogo | Voltas |
+| --- | --- | --- | ---: | ---: |
+| 1 | Porto Alegre | Rio Grande do Sul | 3.000 m | 4 |
+| 2 | Penha | Santa Catarina | 1.250 m | 5 |
+| 3 | Londrina | Paraná | 3.145 m | 4 |
+| 4 | Florianópolis | Santa Catarina | 905 m | 6 |
+
+| Porto Alegre | Penha |
+| --- | --- |
+| ![Porto Alegre](docs/screenshots/porto-alegre-0.9.7.png) | ![Penha](docs/screenshots/penha-0.9.7.png) |
+| **Londrina** | **Florianópolis** |
+| ![Londrina](docs/screenshots/londrina-0.9.7.png) | ![Florianópolis](docs/screenshots/florianopolis-0.9.7.png) |
+
+## Classificação e desbloqueios
+
+Os dez primeiros recebem 25, 18, 15, 12, 10, 8, 6, 4, 2 e 1 ponto, respectivamente. Em empate, ganha quem tiver mais vitórias, depois mais segundos lugares e assim por diante. Se o empate persistir, prevalece o resultado da etapa mais recente.
+
+| Copa | Requisito | Carro liberado com o ouro |
+| --- | --- | --- |
+| 1 · Sul | Disponível desde o início | Chevette Tubarão 1974 |
+| 2 · Nordeste | Bronze ou melhor no Sul | Chevette Hatch 1981 |
+| 3 · Centro-Oeste | Bronze ou melhor no Nordeste | Del Rey Ghia 1990/91 |
+| 4 · Sudeste | Bronze ou melhor no Centro-Oeste | Corolla SE-G 1998/99 |
+
+As regiões das três últimas copas são provisórias. Elas ainda usam os doze traçados fictícios anteriores. A demonstração no título percorre também as pistas bloqueadas.
+
+![Copa Nordeste bloqueada antes do pódio no Sul](docs/screenshots/bloqueio-0.9.7.png)
 
 ## Abertura
 
@@ -46,36 +110,7 @@ Depois da [entrada da marca](docs/screenshots/logo-0.9.6.png), a câmera percorr
 | **Interior** | **Metrópole** |
 | ![Terra Roxa](docs/screenshots/pov-interior-0.9.6.png) | ![Linha Verde](docs/screenshots/pov-cidade-0.9.6.png) |
 
-As capturas acima vêm do CDI no Flycast. O filme usa animação original com os modelos do jogo e efeitos sonoros recriados. A pintura azul do Corsa vale apenas para a abertura. A garagem mantém as cores da versão anterior.
-
-## Os três modos
-
-**Grande Prêmio** — Oito voltas contra onze adversários. A pista original de Serra Dourada continua disponível. Também dá para escolher qualquer um dos outros quinze traçados.
-
-**Campeonato** — Escolha uma das quatro copas. Termine entre os três primeiros em cada uma das três provas de duas voltas. A quarta é um duelo de três voltas contra o chefe. A vitória libera o carro dele. Depois de uma derrota, START repete a etapa. B encerra a tentativa.
-
-**Contra o Relógio** — Uma volta com largada parada, sem adversários nem nitro. Compare seu tempo com a meta de ouro antes de largar. O recorde é por pista e vale para todos os carros. Para buscar ouro, comece com o GTS.
-
-| Escolha da copa | Escolha de pista |
-| --- | --- |
-| ![Menu da Copa Litoral](docs/screenshots/menu-0.9.5.png) | ![Meta e recorde da pista](docs/screenshots/crono-0.9.5.png) |
-
-## As quatro copas
-
-| Copa | Classificatórias | Final | Carro do chefe |
-| --- | --- | --- | --- |
-| Serras | Serra Dourada, Vale do Pinhão, Pedra Alta | Graciosa | Chevette Tubarão 1974 |
-| Litoral | Praia Brava, Ilha do Mel, Costa Azul | Farol da Barra | Chevette Hatch 1981 |
-| Interior | Terra Roxa, Rua do Café, Vale do Ipê | Rota do Sol | Del Rey Ghia 1990/91 |
-| Metrópole | Linha Verde, Via Expressa, Marginal | Anel Paulista | Corolla SE-G 1998/99 |
-
-Os traçados de uma mesma copa compartilham cenário, iluminação e elementos de pista. Há quatro ambientes visuais.
-
-| Serras | Litoral |
-| --- | --- |
-| ![Serra Dourada](docs/screenshots/serras-0.9.5.png) | ![Praia Brava](docs/screenshots/litoral-0.9.5.png) |
-| **Interior** | **Metrópole** |
-| ![Terra Roxa](docs/screenshots/interior-0.9.5.png) | ![Linha Verde](docs/screenshots/metropole-0.9.5.png) |
+As capturas da abertura vêm do CDI da versão 0.9.6 no Flycast. Os quatro circuitos do Sul foram substituídos na 0.9.7. O filme usa animação original com os modelos do jogo e efeitos sonoros recriados. A pintura azul do Corsa vale apenas para a abertura. A garagem mantém as cores da versão anterior.
 
 ## Garagem 360°
 
@@ -88,15 +123,11 @@ O Gol GTS 1987, o Fusca 1959, o Corsa Wind 1994 e o Palio ED 1996 estão dispon�
 
 ## Progresso no VMU
 
-A primeira unidade de memória detectada recebe o arquivo `BRGT1999.VMS` de dois blocos. O jogo grava títulos, vitórias dos iniciais, medalhas de ouro e recordes. É possível jogar sem VMU. Nesse caso os resultados ficam disponíveis só até fechar o jogo. Uma copa em andamento recomeça na primeira etapa ao sair para a garagem.
+O perfil usa o primeiro VMU e ocupa 14 blocos em `BRGT97.VMS`. Além do cadastro, ele guarda pódios, carros liberados, medalhas, tempos e a trajetória de cada volta recordista. A cada um dos 128 pontos do circuito, o jogo registra quando o carro chegou e a posição lateral. O fantasma interpola esses dados durante a volta seguinte. Se você sair de uma copa incompleta, a próxima tentativa começa na primeira etapa.
 
-| Duelo na Graciosa | Recompensa |
-| --- | --- |
-| ![Final da Copa Serras](docs/screenshots/duelo-0.9.5.png) | ![Chevette liberado](docs/screenshots/vitoria-0.9.5.png) |
-| **Garagem após reiniciar** | **Chevette na pista** |
-| ![Chevette selecionável](docs/screenshots/chevette-0.9.5.png) | ![Chevette no grid](docs/screenshots/liberado-0.9.5.png) |
-| **Copa gravada** | **Quarta medalha de ouro** |
-| ![Título recarregado do VMU](docs/screenshots/carregado-0.9.5.png) | ![Fiesta liberado](docs/screenshots/fiesta-0.9.5.png) |
+Sem VMU, o perfil e os resultados ficam disponíveis até fechar o jogo. Se existir apenas `BRGT1999.VMS`, a primeira execução importa as conquistas anteriores e solicita o cadastro do piloto. Os recordes das doze pistas mantidas continuam válidos. As quatro pistas novas do Sul começam sem tempo. O arquivo antigo permanece no cartão.
+
+![Cadastro recuperado após reiniciar](docs/screenshots/vmu-0.9.7.png)
 
 ## Compilação e testes
 
@@ -116,7 +147,9 @@ cc -std=c11 -O2 tests/opening.c -lm -o /tmp/brgt-scenes
 /tmp/brgt-scenes
 ```
 
-O teste exercita a lógica do jogo com entradas de controle programadas. Inclui um Grande Prêmio, as 64 etapas das quatro copas com os quatro iniciais e 32 voltas cronometradas. A camada de teste dispensa renderização, áudio e VMU.
+O teste exercita a lógica do jogo com entradas de controle programadas. Inclui uma corrida Arcade, as 64 etapas das quatro copas com os quatro carros iniciais e 40 voltas cronometradas. Uma das sessões de Ghost Mode segue por dez voltas consecutivas. A camada de teste dispensa renderização, áudio e VMU.
+
+No Flycast, a versão 0.9.7 passou pelos testes de cadastro, retorno do perfil após reiniciar, seleção das quatro pistas do Sul, corrida Arcade, pausa, Ghost Mode e recuperação do fantasma no VMU. Os dois blocos do arquivo anterior foram comparados após a importação e permaneceram idênticos. Os oito retratos foram gerados para o jogo e estão em `assets/drivers.rgb` como textura RGB565 de 512 × 256 pixels.
 
 No Flycast, a verificação de 0.9.6 cobriu o filme inteiro com áudio, quatro batidas durante a tela preta, o ciclo das 16 pistas, o atalho de START, a volta com B, a seleção do GTS e a largada. O teste em hardware físico continua pendente.
 

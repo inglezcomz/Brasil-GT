@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.7 — Pilotos e Copa Sul
+
+- No primeiro acesso, escolha um dos oito retratos e informe nome, idade e nacionalidade. O jogo reconhece o perfil nas partidas seguintes com o mesmo VMU.
+- Depois de START, o menu dá acesso a Campeonatos, Arcade e Ghost Mode. Carreira, Tela Dividida e Multiplayer Online estão marcados como Em breve.
+- A dificuldade escolhida antes da garagem altera ritmo, aceleração e velocidade em curva dos rivais. No Ghost Mode, muda a meta de ouro.
+- O bronze na classificação geral libera a copa seguinte e suas quatro pistas. O chefe corre na última prova com os demais adversários. O ouro na copa libera o carro dele.
+- A Copa Sul passa por Porto Alegre, Penha, Londrina e Florianópolis, com quatro, cinco, quatro e seis voltas. Cada cidade aparece em destaque com o estado logo abaixo.
+- O Ghost Mode registra a melhor volta de cada pista e reproduz a trajetória em um carro translúcido. O jogador pode continuar por quantas voltas quiser.
+- O arquivo `BRGT97.VMS` ocupa 14 blocos e importa as conquistas do `BRGT1999.VMS` sem alterar o original. O jogo guarda os tempos dos doze traçados mantidos.
+- Correção do corte da música do menu no Dreamcast. O trecho de oito segundos usa 64.000 amostras e um canal reservado.
+
 ## 0.9.6 — Abertura e tela de título
 
 - Filme de 22 segundos com o emblema do GTS, o Palio visto de cima, o Corsa na praia, a ola espelhada, quatro batidas no escuro e o Fusca no túnel.

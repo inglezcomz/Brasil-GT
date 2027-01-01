@@ -69,7 +69,7 @@ static void minimap(void){
     for(int id=opp_count;id>0;id--){
         map_point(rivals[id-1],&px,&py);
         int boss=id==1&&final_round();
-        pip(px,py,boss?3.7f:2.1f,boss?.936f:.921f,boss?FIRE:0xff62c2ff);
+        pip(px,py,boss?3.7f:2.35f,boss?.936f:.921f,boss?FIRE:0xff25aeff);
     }
     float at,off;
     if(race_mode==TRIAL&&ghost_pose(&at,&off)){
@@ -77,7 +77,7 @@ static void minimap(void){
         pip(px,py,3.7f,.935f,TEAL);
     }
     map_point(progress,&px,&py);
-    pip(px,py,4.5f,.958f,GOLD);
+    pip(px,py,3.9f,.958f,GOLD);
     lens(px,py,1.8f,.961f,MILK,MILK);
 }
 static void race_overlay(void){

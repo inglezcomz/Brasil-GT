@@ -39,7 +39,35 @@ enum { WAVE_N=16384, SAMPLE_RATE=16000 };
 static int16_t motor_bank[2][WAVE_N], mix[WAVE_N] __attribute__((aligned(32)));
 static snd_stream_hnd_t stream=-1;
 static int sounding;
-static float phase,rate,gain,road_air;
+static float phase,rate,gain,road_air,other_phase,other_rate,other_gain;
+static float neighbour_rate,neighbour_gain;
+/* One additional voice follows the closest engine, including relative
+   speed as it passes. Never use an AI voice in a solo session. */
+static void closest_engine(void){
+    float nearest=36*36,rel=0;
+    int near=-1;
+    for(int k=0;k<opp_count;k++){
+        float d=rivals[k]-progress;
+        if(d>TRACK*.5f)d-=TRACK;
+        if(d< -TRACK*.5f)d+=TRACK;
+        float along=d*segment_length((int)progress),side=rival_lane[k]-sideways;
+        float r2=along*along+side*side;
+        if(r2<nearest){near=k;nearest=r2;rel=along;}
+    }
+    neighbour_gain=0;
+    if(near<0)return;
+    float speed=rival_speed[near],distance=sqrtf(nearest);
+    float shift=speed<14?14:speed<26?26:speed<39?39:speed<50?50:65;
+    float rpm=clamp(6350.f*speed/shift,1020,7050);
+    float radial=(velocity-speed)*rel/(distance+1);
+    neighbour_rate=rpm*(.88f+.022f*(near%7))*(1+clamp(radial*.0027f,-.16f,.16f));
+    neighbour_rate/=selected==1?1816.4f:3281.25f;
+    neighbour_gain=(1-distance/36)*(.24f+.16f/(1+.12f*nearest));
+}
+static inline float voice(const int16_t *pcm,float pos){
+    int j=(int)pos;
+    return pcm[j]+(pcm[(j+1)&(WAVE_N-1)]-pcm[j])*(pos-j);
+}
 static uint32_t wind_seed=1543;
 static void *motor_mix(snd_stream_hnd_t h,int n,int *received){
     (void)h;
@@ -48,15 +76,20 @@ static void *motor_mix(snd_stream_hnd_t h,int n,int *received){
     int boxer=selected==1;
     const int16_t *wave=motor_bank[boxer];
     float target=motor.rpm*character[selected]/(boxer?3281.25f:1816.4f);
-    float volume=(.30f+.53f*motor.load+.18f*motor.wind)*(boxer?1.14f:1.f);
+    float volume=(.27f+.45f*motor.load+.13f*motor.wind)*(boxer?1.14f:1.f);
     float dr=(target-rate)/n,dv=(volume-gain)/n;
-    float rush=motor.wind*motor.wind*.115f;
+    float dr2=(neighbour_rate-other_rate)/n,dv2=(neighbour_gain-other_gain)/n;
+    float rush=motor.wind*motor.wind*.225f;
+    const int16_t *opponent=motor_bank[1-boxer];
     for(int i=0;i<n;i++){
-        int j=(int)phase;
-        float sample=wave[j]+(wave[(j+1)&(WAVE_N-1)]-wave[j])*(phase-j);
+        float sample=voice(wave,phase)*gain;
+        if(other_gain>.0001f)sample+=voice(opponent,other_phase)*other_gain;
+        other_rate+=dr2;other_gain+=dv2;
+        other_phase+=other_rate;
+        if(other_phase>=WAVE_N)other_phase-=WAVE_N;
         wind_seed=wind_seed*1664525u+1013904223u;
         road_air+=.23f*(((int)(wind_seed>>16)-32768)-road_air);
-        mix[i]=(int16_t)clamp(sample*gain+rush*road_air,-31500,31500);
+        mix[i]=(int16_t)clamp(sample+rush*road_air,-31500,31500);
         rate+=dr;gain+=dv;
         phase+=rate;
         if(phase>=WAVE_N)phase-=WAVE_N;
@@ -75,7 +108,9 @@ static void init_engine(void){
 }
 static void engine_frame(int enabled){
     if(stream<0)return;
+    if(enabled)closest_engine();
     if(enabled && !sounding){
+        other_gain=other_phase=0;other_rate=neighbour_rate;
         phase=gain=road_air=0;
         rate=motor.rpm/(selected==1?3281.25f:1816.4f);
         snd_stream_start(stream,SAMPLE_RATE,0);

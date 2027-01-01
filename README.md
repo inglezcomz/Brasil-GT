@@ -1,6 +1,6 @@
 # Brasil GT — Dreamcast
 
-**0.9.7 · Pilotos e Copa Sul**
+**0.9.8 · Copa Sudeste e largada**
 
 Corrida arcade da Momentum Lab em C, KallistiOS e PowerVR. O projeto imagina uma produção brasileira de 1999 para o Dreamcast. A direção adapta o KartCore 1.1.0 do Inglez Kart Engine.
 
@@ -8,7 +8,7 @@ Corrida arcade da Momentum Lab em C, KallistiOS e PowerVR. O projeto imagina uma
 
 ## Começar a jogar
 
-Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.7](https://github.com/inglezcomz/Brasil-GT/actions/runs/53138661390). Extraia o ZIP e abra `Brasil-GT-0.9.7.cdi` no Flycast. START pula a abertura. Na tela de título, pressione START para entrar.
+Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.8](https://github.com/inglezcomz/Brasil-GT/actions/runs/53175001192). Extraia o ZIP e abra `Brasil-GT-0.9.8.cdi` no Flycast. START pula a abertura. Na tela de título, pressione START para entrar.
 
 Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nacionalidade e confirme. Há quatro homens e quatro mulheres. O retrato e os dados do piloto servem apenas para personalizar o perfil. Na próxima partida com o mesmo VMU o jogo abre o menu principal.
 
@@ -16,7 +16,7 @@ Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nac
 | --- | --- |
 | ![Os oito retratos](docs/screenshots/piloto-0.9.7.png) | ![Teclado na tela](docs/screenshots/teclado-0.9.7.png) |
 | **Dificuldade** | **Escolha do carro** |
-| ![Três níveis](docs/screenshots/dificuldade-0.9.7.png) | ![GTS na garagem](docs/screenshots/garagem-0.9.7.png) |
+| ![Três níveis](docs/screenshots/dificuldade-0.9.7.png) | ![GTS na garagem](docs/screenshots/gol-0.9.8.png) |
 
 ## Controles
 
@@ -36,7 +36,7 @@ Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nac
 | Prova escolhida | START ou A | Largar na pista selecionada ou iniciar a copa na primeira etapa |
 | Corrida | R e L ou cima e baixo | Acelerar e frear |
 | Corrida | Analógico ou direcional | Virar |
-| Corrida | A, Y e X | Acionar o nitro, mudar a câmera e alternar o áudio |
+| Corrida | A, Y e X | Acionar o nitro, alternar entre a câmera próxima e a primeira pessoa e ativar ou silenciar o áudio |
 | Corrida | START | Pausar e retomar |
 | Pausa | A ou B | Reiniciar a etapa ou sair da sessão |
 | Resultado | START ou A | Avançar para a próxima prova ou voltar ao seletor |
@@ -46,34 +46,73 @@ Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nac
 Depois de escolher o modo, defina a dificuldade, escolha o carro e selecione o campeonato ou a pista.
 
 - **Campeonatos** reúne quatro provas com doze carros. O chefe participa do grid da final. O pódio na soma dos pontos abre o campeonato seguinte. O ouro também libera o carro do chefe.
-- **Arcade** permite uma corrida avulsa nas pistas das copas abertas. Cada prova tem de quatro a seis voltas.
+- **Arcade** permite uma corrida avulsa nas pistas das copas abertas. O seletor mostra a extensão de uma volta e a distância total da prova.
 - **Ghost Mode** permite voltas ilimitadas, sem adversários físicos, nitro ou consumo de combustível. Cada passagem válida registra o tempo da volta. Ao melhorar a marca, você passa a disputar com o fantasma da sua melhor volta naquela pista. Ele aparece em azul, sem colisão. Use START e depois B para encerrar.
 - **Modo Carreira**, **Tela Dividida** para até quatro jogadores locais e **Multiplayer Online** aparecem como **Em breve**. Os recordes são locais. A versão atual não inclui ranking online.
 
 No Arcade e nos Campeonatos, a dificuldade muda a velocidade dos rivais, o ritmo nas curvas e a aceleração na saída. No Ghost Mode, ela ajusta o tempo para ouro. O recorde é compartilhado entre níveis e carros na mesma pista.
 
-| Escolha do Arcade | Ghost na segunda volta |
+## Na pista
+
+O semáforo acende de cima para baixo. O vermelho e o amarelo duram um segundo cada. Segure R para acelerar quando aparecer o verde. O relógio, os adversários e o consumo só começam no verde. A pausa interrompe a contagem e o reinício repete a largada.
+
+| Vermelho | Amarelo | Verde |
+| --- | --- | --- |
+| ![Aguardar](docs/screenshots/vermelho-0.9.8.png) | ![Preparar](docs/screenshots/amarelo-0.9.8.png) | ![Largar](docs/screenshots/verde-0.9.8.png) |
+
+Use Y para alternar entre as duas câmeras. O minimapa identifica seu carro em amarelo, os adversários em azul, o chefe da final em laranja e o fantasma em verde-água. O piloto reage em português ao nitro e às ultrapassagens. Há frases especiais ao superar o chefe. As falas para rivais humanos ficam reservadas para quando o multiplayer existir.
+
+| Nitro na câmera próxima | Primeira pessoa em Interlagos |
 | --- | --- |
-| ![Somente pistas liberadas](docs/screenshots/arcade-0.9.7.png) | ![Fantasma da primeira volta](docs/screenshots/ghost-0.9.7.png) |
-| **Recorde da pista** | **Corrida em Porto Alegre** |
-| ![Recorde local](docs/screenshots/recorde-0.9.7.png) | ![Porto Alegre](docs/screenshots/corrida-0.9.7.png) |
+| ![Nitro em Jacarepaguá](docs/screenshots/nitro-0.9.8.png) | ![Vista do piloto](docs/screenshots/primeira-pessoa-0.9.8.png) |
+| **Ultrapassagem** | **Ghost Mode** |
+| ![Reação da piloto](docs/screenshots/ultrapassagem-0.9.8.png) | ![Recorde e fantasma recuperados](docs/screenshots/ghost-0.9.8.png) |
+
+Após a bandeirada, o carro segue automaticamente e os demais pilotos continuam na pista. O painel fixa a classificação, o tempo e os pontos na passagem pela linha. A ou START avança. No meio de uma copa, B abandona o campeonato.
+
+| Chegada | Volta de desaceleração |
+| --- | --- |
+| ![Resultado em Florianópolis](docs/screenshots/chegada-0.9.8.png) | ![Mesma classificação com o carro em movimento](docs/screenshots/volta-honra-0.9.8.png) |
+
+## Limite por prova
+
+O Arcade e os Campeonatos usam o teto de **10.500 m**. O jogo parte de 6 voltas para circuitos abaixo de 1.100 m, 5 para circuitos abaixo de 2.000 m e 4 para os demais. Reduz a quantidade até caber no limite. O cálculo em [routes.h](src/routes.h) também se aplica aos próximos circuitos. O teste de temporada exige que cada pista comporte ao menos uma volta inteira. O Ghost Mode continua livre.
+
+As extensões abaixo são de jogo. Os circuitos adaptam os mapas recebidos à dirigibilidade arcade. A demonstração do título percorre também as pistas bloqueadas.
 
 ## Campeonato 1 · Região Sul
 
-Os mapas de Tarumã, Penha, Londrina e Ingleses serviram de referência para os traçados. As distâncias são valores de jogo, e as curvas foram adaptadas à largura dos carros e ao controle arcade. Porto Alegre é o nome da primeira etapa no jogo. Penha segue o sentido invertido indicado pelas setas.
+O primeiro traçado segue o mapa de Tarumã e recebe o nome Porto Alegre no jogo. Penha segue o sentido invertido indicado pelas setas. O último traçado usa a referência de Ingleses.
 
-| Etapa | Cidade | Estado | Extensão no jogo | Voltas |
-| --- | --- | --- | ---: | ---: |
-| 1 | Porto Alegre | Rio Grande do Sul | 3.000 m | 4 |
-| 2 | Penha | Santa Catarina | 1.250 m | 5 |
-| 3 | Londrina | Paraná | 3.145 m | 4 |
-| 4 | Florianópolis | Santa Catarina | 905 m | 6 |
+| Etapa | Cidade | Estado | Volta | Voltas | Prova |
+| --- | --- | --- | ---: | ---: | ---: |
+| 1 | Porto Alegre | Rio Grande do Sul | 3.000 m | 3 | 9.000 m |
+| 2 | Penha | Santa Catarina | 1.250 m | 5 | 6.250 m |
+| 3 | Londrina | Paraná | 3.145 m | 3 | 9.435 m |
+| 4 | Florianópolis | Santa Catarina | 905 m | 6 | 5.430 m |
 
 | Porto Alegre | Penha |
 | --- | --- |
-| ![Porto Alegre](docs/screenshots/porto-alegre-0.9.7.png) | ![Penha](docs/screenshots/penha-0.9.7.png) |
+| ![Porto Alegre](docs/screenshots/porto-alegre-0.9.8.png) | ![Penha](docs/screenshots/penha-0.9.8.png) |
 | **Londrina** | **Florianópolis** |
-| ![Londrina](docs/screenshots/londrina-0.9.7.png) | ![Florianópolis](docs/screenshots/florianopolis-0.9.7.png) |
+| ![Londrina](docs/screenshots/londrina-0.9.8.png) | ![Florianópolis](docs/screenshots/florianopolis-0.9.8.png) |
+
+## Campeonato 2 · Região Sudeste
+
+Cada circuito parte de um conjunto de pontos do [mapa do Sudeste](src/southeast.h). Jacarepaguá segue o traçado de 1978 a 1989. Lima Duarte usa o circuito externo da foto aérea. A reta de Mogi Guaçu segue a seta da referência e a de Interlagos leva ao S do Senna.
+
+| Etapa | Circuito | Estado | Volta | Voltas | Prova |
+| --- | --- | --- | ---: | ---: | ---: |
+| 1 | Jacarepaguá | Rio de Janeiro | 5.000 m | 2 | 10.000 m |
+| 2 | Lima Duarte | Minas Gerais | 3.200 m | 3 | 9.600 m |
+| 3 | Mogi Guaçu | São Paulo | 3.500 m | 3 | 10.500 m |
+| 4 | Interlagos | São Paulo | 4.310 m | 2 | 8.620 m |
+
+| Jacarepaguá | Lima Duarte |
+| --- | --- |
+| ![Jacarepaguá](docs/screenshots/jacarepagua-0.9.8.png) | ![Lima Duarte](docs/screenshots/lima-duarte-0.9.8.png) |
+| **Mogi Guaçu** | **Interlagos** |
+| ![Mogi Guaçu](docs/screenshots/mogi-guacu-0.9.8.png) | ![Interlagos](docs/screenshots/interlagos-0.9.8.png) |
 
 ## Classificação e desbloqueios
 
@@ -82,13 +121,13 @@ Os dez primeiros recebem 25, 18, 15, 12, 10, 8, 6, 4, 2 e 1 ponto, respectivamen
 | Copa | Requisito | Carro liberado com o ouro |
 | --- | --- | --- |
 | 1 · Sul | Disponível desde o início | Chevette Tubarão 1974 |
-| 2 · Nordeste | Bronze ou melhor no Sul | Chevette Hatch 1981 |
-| 3 · Centro-Oeste | Bronze ou melhor no Nordeste | Del Rey Ghia 1990/91 |
-| 4 · Sudeste | Bronze ou melhor no Centro-Oeste | Corolla SE-G 1998/99 |
+| 2 · Sudeste | Bronze ou melhor no Sul | Chevette Hatch 1981 |
+| 3 · Centro-Oeste | Bronze ou melhor no Sudeste | Del Rey Ghia 1990/91 |
+| 4 · Nordeste | Bronze ou melhor no Centro-Oeste | Corolla SE-G 1998/99 |
 
-As regiões das três últimas copas são provisórias. Elas ainda usam os doze traçados fictícios anteriores. A demonstração no título percorre também as pistas bloqueadas.
+Centro-Oeste e Nordeste continuam provisórios, com os oito traçados fictícios anteriores.
 
-![Copa Nordeste bloqueada antes do pódio no Sul](docs/screenshots/bloqueio-0.9.7.png)
+![Copa Sudeste bloqueada antes do pódio no Sul](docs/screenshots/bloqueio-0.9.8.png)
 
 ## Abertura
 
@@ -114,6 +153,14 @@ As capturas da abertura vêm do CDI da versão 0.9.6 no Flycast. Os quatro circu
 
 ## Garagem 360°
 
+O GTS tem a maior velocidade final entre os iniciais. O Fusca ganha aderência nas curvas e três cargas extras em relação ao GTS. O acionamento usa uma carga por vez. Enquanto o nitro estiver ativo, outro toque em A preserva a próxima carga. A duração é calculada pela distância da prova e é a mesma para todos os carros na mesma corrida.
+
+| Gol GTS · 2 nitros | Corsa Wind · 3 nitros |
+| --- | --- |
+| ![Gol GTS](docs/screenshots/gol-0.9.8.png) | ![Corsa](docs/screenshots/corsa-0.9.8.png) |
+| **Palio ED · 4 nitros** | **Fusca · 5 nitros** |
+| ![Palio](docs/screenshots/palio-0.9.8.png) | ![Fusca](docs/screenshots/fusca-0.9.8.png) |
+
 O Gol GTS 1987, o Fusca 1959, o Corsa Wind 1994 e o Palio ED 1996 estão disponíveis de saída. As carrocerias seguem o [estudo de fotos e medidas](docs/garagem.md). O carro do jogador usa uma malha detalhada. Os adversários usam modelos simplificados. [Veja o Chevette Hatch na garagem](docs/screenshots/garagem-0.9.5.png).
 
 - **Pequeno Gigante** — Vença um campeonato com cada um dos quatro carros iniciais para liberar o Peugeot 106 XN 1994. Você pode repetir a mesma copa com carros diferentes.
@@ -123,11 +170,11 @@ O Gol GTS 1987, o Fusca 1959, o Corsa Wind 1994 e o Palio ED 1996 estão dispon�
 
 ## Progresso no VMU
 
-O perfil usa o primeiro VMU e ocupa 14 blocos em `BRGT97.VMS`. Além do cadastro, ele guarda pódios, carros liberados, medalhas, tempos e a trajetória de cada volta recordista. A cada um dos 128 pontos do circuito, o jogo registra quando o carro chegou e a posição lateral. O fantasma interpola esses dados durante a volta seguinte. Se você sair de uma copa incompleta, a próxima tentativa começa na primeira etapa.
+O perfil usa o primeiro VMU e ocupa 14 blocos em `BRGT98.VMS`. Além do cadastro, ele guarda pódios, carros liberados, medalhas, tempos e a trajetória de cada volta recordista. A cada um dos 128 pontos do circuito, o jogo registra quando o carro chegou e a posição lateral. O fantasma interpola esses dados durante a volta seguinte. Se você sair de uma copa incompleta, a próxima tentativa começa na primeira etapa.
 
-Sem VMU, o perfil e os resultados ficam disponíveis até fechar o jogo. Se existir apenas `BRGT1999.VMS`, a primeira execução importa as conquistas anteriores e solicita o cadastro do piloto. Os recordes das doze pistas mantidas continuam válidos. As quatro pistas novas do Sul começam sem tempo. O arquivo antigo permanece no cartão.
+Na primeira execução com o VMU da 0.9.7, o jogo lê `BRGT97.VMS` e cria outro arquivo. Reserve 14 blocos livres. O piloto, os pódios por número de copa, os carros e o progresso para liberar o Fiesta são mantidos. Os tempos e fantasmas seguem nas doze pistas preservadas. Os quatro novos circuitos do Sudeste começam sem recordes.
 
-![Cadastro recuperado após reiniciar](docs/screenshots/vmu-0.9.7.png)
+Quando há somente o arquivo antigo `BRGT1999.VMS`, a importação preserva as conquistas e os tempos das oito pistas mantidas e pede o cadastro do piloto. Os arquivos de origem permanecem intactos. Sem VMU, o progresso vale durante a sessão.
 
 ## Compilação e testes
 
@@ -148,6 +195,8 @@ cc -std=c11 -O2 tests/opening.c -lm -o /tmp/brgt-scenes
 ```
 
 O teste exercita a lógica do jogo com entradas de controle programadas. Inclui uma corrida Arcade, as 64 etapas das quatro copas com os quatro carros iniciais e 40 voltas cronometradas. Uma das sessões de Ghost Mode segue por dez voltas consecutivas. A camada de teste dispensa renderização, áudio e VMU.
+
+Na 0.9.8, o teste também cobre o teto das 16 provas, a imobilização antes do verde, as duas câmeras, as reações, a quantidade de nitro, a importação e os quatro segundos após a bandeirada. No Flycast, uma corrida Arcade com comandos automatizados no Fácil terminou com o Fusca da Bia em primeiro em Florianópolis, com 1min38s86. O teste incluiu as quatro largadas do Sudeste e a recuperação de um recorde de 18,73 s da 0.9.7. A validação no Dreamcast físico continua pendente.
 
 No Flycast, a versão 0.9.7 passou pelos testes de cadastro, retorno do perfil após reiniciar, seleção das quatro pistas do Sul, corrida Arcade, pausa, Ghost Mode e recuperação do fantasma no VMU. Os dois blocos do arquivo anterior foram comparados após a importação e permaneceram idênticos. Os oito retratos foram gerados para o jogo e estão em `assets/drivers.rgb` como textura RGB565 de 512 × 256 pixels.
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.8 — Copa Sudeste
+
+- Copa 2 com Jacarepaguá, Lima Duarte, Mogi Guaçu e Interlagos. As demais copas são Sul, Centro-Oeste e Nordeste, nessa ordem relativa.
+- Teto de 10,5 km para cada corrida de campeonato e Arcade. Porto Alegre e Londrina passam a ter três voltas. O seletor informa a distância total. O Ghost Mode mantém voltas livres.
+- O Gol GTS leva dois nitros, o Corsa três, o Palio quatro e o Fusca cinco. A garagem e o painel mostram as cargas. Revisão de velocidade, arrancada, aderência, consumo e ritmo dos adversários.
+- Semáforo vertical com avisos sonoros e relógio bloqueado antes do verde. O piloto reage ao nitro e às ultrapassagens.
+- Câmera próxima e primeira pessoa no botão Y. Minimapa com marcadores do piloto, rivais, chefe e fantasma.
+- O carro segue em movimento depois da linha enquanto a classificação e o tempo ficam na tela.
+- Novo arquivo de 14 blocos no VMU, com leitura da 0.9.7 e preservação dos arquivos anteriores.
+
 ## 0.9.7 — Pilotos e Copa Sul
 
 - No primeiro acesso, escolha um dos oito retratos e informe nome, idade e nacionalidade. O jogo reconhece o perfil nas partidas seguintes com o mesmo VMU.

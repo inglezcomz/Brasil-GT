@@ -2,6 +2,7 @@
 #include "../tests/host.h"
 #else
 #include <kos.h>
+#include <stdlib.h>
 #include <arch/timer.h>
 #include <dc/pvr.h>
 #include <dc/maple.h>
@@ -88,7 +89,8 @@ static void init_pencil(void){
                 case RUBBER: value=230-n-( (x+y*2)%8<2?40:0);break;
                 case METAL: value=255-n/2-(y%8==0?22:0);break;
                 default: value=255-n/2-( (x+(m-CAR0+1)*y+n/8)%13<3?31:0);
-                    if((rng&31)==0)value=255;break;
+                    if((rng&31)==0)value=255;
+                break;
             }
             if(value<0)value=0;
             pencil_pixels[y*64+x]=((value>>3)<<11)|((value>>2)<<5)|(value>>3);
@@ -166,17 +168,17 @@ static void audio_init(void){
     boost_fx=snd_sfx_load("/cd/boost.wav");engine_fx=snd_sfx_load("/cd/engine.wav");
 }
 static void play(sfxhnd_t h,int vol){if(h&&!muted)snd_sfx_play(h,vol,128);}
-/* A dedicated hardware loop keeps the menu playing across VMU writes. */
+/* The pinned KOS has snd_sfx_play_chn. Replay the 64,000-sample
+   clip on a reserved channel against the wall clock, not the race timer. */
+static uint64_t music_due;
 static void menu_audio(int enable){
+    music_due=0;
 #ifndef BRASIL_GT_HOST
     if(music_channel<0||!music_fx)return;
     snd_sfx_stop(music_channel);
     if(enable&&!muted){
-        sfx_play_data_t data;
-        memset(&data,0,sizeof data);
-        data.chn=music_channel;data.idx=music_fx;
-        data.vol=188;data.pan=128;data.loop=1;data.freq=8000;
-        snd_sfx_play_ex(&data);
+        snd_sfx_play_chn(music_channel,music_fx,188,128);
+        music_due=timer_us_gettime64()+8000000ULL;
     }
 #else
     (void)enable;
@@ -813,6 +815,7 @@ int main(int argc,char **argv) {
             }
             accumulator=0;elapsed=0;
         }
+        if(music_due && now>=music_due)menu_audio(1);
         accumulator+=elapsed;
         int steps=0;
         while(accumulator>=1.0/60.0 && steps<15){

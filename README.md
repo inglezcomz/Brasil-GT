@@ -1,16 +1,19 @@
 # Brasil GT — Dreamcast
 
-**0.9.5 · Garagem 1999**  
+**0.9.6 · Abertura e tela de título**  
 Corrida arcade em C com KallistiOS e PowerVR. Uma produção atual da Momentum Lab que imagina um jogo de corrida brasileiro de 1999. Dez carros, quatro copas e dezesseis circuitos fictícios. A direção usa a adaptação do KartCore 1.1.0 do Inglez Kart Engine.
 
-![Gol GTS na garagem do Brasil GT](docs/screenshots/gol-0.9.5.png)
+![Tela de título na Praia Brava](docs/screenshots/titulo-0.9.6.png)
 
 ## Como jogar
 
-Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.5](https://github.com/inglezcomz/Brasil-GT/actions/runs/53096912231). Extraia o ZIP e abra `Brasil-GT-0.9.5.cdi` no Flycast. O jogo começa com o Gol GTS selecionado. Para ir direto a Serra Dourada, pressione START duas vezes.
+Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.6](https://github.com/inglezcomz/Brasil-GT/actions/runs/53133591183). Extraia o ZIP e abra `Brasil-GT-0.9.6.cdi` no Flycast. A abertura dura 22 segundos. Para começar em Serra Dourada com o Gol GTS, pressione START uma vez no título e outra na garagem.
 
 | Tela | Comando | Ação |
 | --- | --- | --- |
+| Abertura | START | Pular o filme e ir ao título |
+| Título | START | Entrar na garagem |
+| Garagem | B | Voltar à demonstração das pistas |
 | Garagem | Esquerda e direita | Percorrer os dez carros, incluindo a prévia dos bloqueados |
 | Garagem | Analógico e gatilho L | Girar e elevar a câmera. A rotação automática volta após três segundos. |
 | Garagem | A | Abrir modos e pistas |
@@ -22,6 +25,28 @@ Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.5](https://github.com/in
 | Corrida | A, Y e X | Acionar o nitro, mudar a câmera e alternar o áudio |
 | Corrida | START | Pausar ou continuar |
 | Pausa | A ou B | Reiniciar a etapa ou abandonar a prova e voltar à garagem |
+
+## Abertura
+
+O emblema vermelho do GTS aparece sob um reflexo de luz. O motor continua roncando no escuro. O Palio cruza o quadro da direita para a esquerda, visto de cima. A câmera acompanha o Corsa pela areia molhada e corta para uma ola nas duas arquibancadas. Quatro batidas de coração marcam a pausa antes de o Fusca passar pela câmera fixa no túnel.
+
+| Emblema do Gol | Palio ED |
+| --- | --- |
+| ![GTS](docs/screenshots/emblema-0.9.6.png) | ![Palio](docs/screenshots/palio-0.9.6.png) |
+| **Corsa Wind** | **Fusca 1200** |
+| ![Corsa na praia](docs/screenshots/corsa-0.9.6.png) | ![Fusca no túnel](docs/screenshots/tunel-0.9.6.png) |
+| **Ola** | **Arquibancada espelhada** |
+| ![Ola](docs/screenshots/ola-0.9.6.png) | ![Ola espelhada](docs/screenshots/espelho-0.9.6.png) |
+
+Depois da [entrada da marca](docs/screenshots/logo-0.9.6.png), a câmera percorre em primeira pessoa as 16 pistas. A cada 5,5 segundos muda o circuito. O ciclo de 88 segundos continua até o jogador apertar START. A logo e o comando ficam fixos, sem carros, painel ou rivais. O trajeto é uma demonstração e não registra tempo nem altera o progresso.
+
+| Serras | Litoral |
+| --- | --- |
+| ![Serra Dourada](docs/screenshots/pov-serra-0.9.6.png) | ![Praia Brava](docs/screenshots/titulo-0.9.6.png) |
+| **Interior** | **Metrópole** |
+| ![Terra Roxa](docs/screenshots/pov-interior-0.9.6.png) | ![Linha Verde](docs/screenshots/pov-cidade-0.9.6.png) |
+
+As capturas acima vêm do CDI no Flycast. O filme usa animação original com os modelos do jogo e efeitos sonoros recriados. A pintura azul do Corsa vale apenas para a abertura. A garagem mantém as cores da versão anterior.
 
 ## Os três modos
 
@@ -75,7 +100,11 @@ A primeira unidade de memória detectada recebe o arquivo `BRGT1999.VMS` de dois
 
 ## Compilação e testes
 
-O [workflow do Dreamcast](.github/workflows/dreamcast.yml) gera as vinte malhas, testa a progressão, compila o ELF, gera o áudio do projeto e monta o CDI. Com Python 3, KallistiOS e a toolchain SH-4 configurados, rode `make`.
+O [workflow do Dreamcast](.github/workflows/dreamcast.yml) gera as vinte malhas, testa a abertura e a progressão, renderiza o filme, compila o ELF, gera o áudio e monta o CDI. Com Python 3, KallistiOS e a toolchain SH-4 configurados, rode `make` para o ELF. Para criar os dados do disco, rode também `make cinema` com g++ e OpenMP no host e `python3 tools/audio.py`.
+
+O [renderizador](tools/film.cpp) usa a mesma geometria gerada por `tools/fleet.py`. O [roteiro de quadros](src/reel.h) define os cortes a 24 quadros por segundo. O vídeo ocupa 7.473.152 bytes na memória principal durante a abertura. Cada bloco de 2 × 2 pixels usa um índice de oito bits em uma tabela RGB565 por quadro. A segunda arquibancada reutiliza a primeira com a coordenada horizontal invertida. O jogo libera a memória do filme ao entrar no título.
+
+Os efeitos de motor e torcida em `assets` foram gerados com Sound. A [mixagem](tools/foley.py) acrescenta pulsos de combustão, vento, reverberação e as quatro batidas. O disco usa efeitos mono a 16 kHz. Para atualizar a textura da marca depois de editar [title.svg](tools/title.svg), rode `sh tools/title.sh` com Inkscape, ImageMagick e Perl.
 
 Para rodar a simulação em um computador com compilador C e Python 3, use os comandos abaixo na raiz do repositório.
 
@@ -83,9 +112,13 @@ Para rodar a simulação em um computador com compilador C e Python 3, use os co
 python3 tools/fleet.py src/fleet.h
 cc -std=c11 -O2 tests/season.c -lm -o /tmp/brgt-test
 /tmp/brgt-test
+cc -std=c11 -O2 tests/opening.c -lm -o /tmp/brgt-scenes
+/tmp/brgt-scenes
 ```
 
 O teste exercita a lógica do jogo com entradas de controle programadas. Inclui um Grande Prêmio, as 64 etapas das quatro copas com os quatro iniciais e 32 voltas cronometradas. A camada de teste dispensa renderização, áudio e VMU.
+
+No Flycast, a verificação de 0.9.6 cobriu o filme inteiro com áudio, quatro batidas durante a tela preta, o ciclo das 16 pistas, o atalho de START, a volta com B, a seleção do GTS e a largada. O teste em hardware físico continua pendente.
 
 As imagens de 0.9.5 vêm do CDI executado no Flycast com entradas automatizadas. A verificação no emulador incluiu a Copa Serras completa com o GTS, o desbloqueio do Chevette 74, uma nova largada com o carro após recarregar o VMU e quatro ouros que liberaram o Fiesta. O desbloqueio do 106 foi verificado na simulação em C. O desempenho no Dreamcast físico ainda precisa de teste.
 

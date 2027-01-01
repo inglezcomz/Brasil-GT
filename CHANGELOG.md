@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.6 — Abertura e tela de título
+
+- Filme de 22 segundos com o emblema do GTS, o Palio visto de cima, o Corsa na praia, a ola espelhada, quatro batidas no escuro e o Fusca no túnel.
+- Nova marca Brasil GT e comando APERTE START sobre uma volta em primeira pessoa pelas 16 pistas, sem carros nem instrumentos.
+- START pula o filme. Outro toque abre a garagem. B retorna ao título. O Gol GTS, a progressão, os recordes e o formato do VMU foram preservados.
+- Renderizador em C++ para o filme, efeitos sonoros da abertura e testes de transição, tempo, espelhamento e câmera.
+
 ## 0.9.5 — Garagem 1999
 
 - Gol GTS 1987 preservado. O Peugeot 106 XN azul de primeira geração ocupa o lugar do Celta. Chegam o Chevette Tubarão, o Chevette Hatch cinza, o Del Rey Ghia vinho e o Corolla SE-G prata.

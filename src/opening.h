@@ -121,7 +121,7 @@ static void title_input(uint64_t now,uint32_t pressed){
         if(!reel || (pressed&CONT_START) || now-screen_start>=TITLE_IN*1000000ULL/REEL_FPS)
             enter_title(now);
     }else if(screen==ATTRACT && (pressed&CONT_START)){
-        screen=GAME;menu=1;audio_tick=0;orbit=lift=0;orbit_pause=0;
+        screen=GAME;enter_front();
         reset_grid();
     }
 }

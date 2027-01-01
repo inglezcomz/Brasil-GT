@@ -35,12 +35,13 @@ int main(void){
     }
     assert(mask==65535&&!started&&!race_ticks&&!profile.starters);
     title_input(112000000,CONT_START);
-    assert(screen==GAME&&menu==1&&!started&&route==0&&selected==0);
+    assert(screen==GAME&&menu==LICENCE&&!started&&route==0&&selected==0);
     screen=FILM;reel=malloc(1);screen_start=0;
-    race_mode=CUP;cup=2;stage=1;
+    profile.driver=(Driver){"PILOTO",25,0,4};
     title_input(1,CONT_START);assert(screen==ATTRACT&&!reel);
     drive_demo(6,0);assert(route==4);
-    title_input(2,CONT_START);assert(screen==GAME&&route==9&&cup==2&&stage==1&&!started);
-    simulate(NULL,CONT_START,CONT_START);assert(started);
-    puts("OK: 328 records, mirror, blackouts, timeline, all 16 routes, skip, garage and start");
+    title_input(2,CONT_START);assert(screen==GAME&&route==0&&menu==MAIN_MENU&&!started);
+    for(int i=0;i<4;i++)simulate(NULL,CONT_START,CONT_START);
+    assert(started && race_mode==CUP && cup==0);
+    puts("OK: reel, blackouts, all 16 routes, skip, first-run and returning driver");
 }

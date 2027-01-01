@@ -1,10 +1,24 @@
-/* Save only after a new record or title. Save data is independent of mesh
-   order. Avoid overwriting an unrecognised file, even on another VMU. */
+/* A second VMS keeps the original profile intact during migration. */
+static int valid_profile(const Profile *p){
+    const Driver *d=&p->driver;
+    if(p->format!=PROFILE_ID||p->titles>=16||p->starters>=16||p->gold>=65536||
+       d->face>7||d->age<1||d->age>99||d->nation>=NATIONS||!d->name[0]||d->name[12])return 0;
+    for(int i=0;i<CUPS;i++)if(p->podium[i]>3)return 0;
+    for(int i=0;i<ROUTES;i++)if(p->ghosts[i].valid&&p->ghosts[i].car>=CARS)return 0;
+    return 1;
+}
+static void migrate_profile(const Legacy *l, Profile *p){
+    memset(p,0,sizeof *p);
+    p->format=PROFILE_ID;p->titles=l->titles;p->starters=l->starters;p->gold=l->gold;
+    for(int i=0;i<CUPS;i++)if(l->titles&(1u<<i))p->podium[i]=3;
+    for(int i=4;i<ROUTES;i++)p->records[i]=l->records[i];
+}
 #include <stdlib.h>
 #ifndef BRASIL_GT_HOST
 #include <dc/vmu_pkg.h>
 #include <dc/vmufs.h>
-#define SAVE_NAME "BRGT1999.VMS"
+#define SAVE_NAME "BRGT97.VMS"
+#define OLD_NAME "BRGT1999.VMS"
 static const char *save_note="SEM VMU   /   SESSAO";
 static void make_icon(uint8_t *icon){
     for(int y=0;y<32;y++)for(int x=0;x<32;x+=2){
@@ -16,7 +30,7 @@ static void make_icon(uint8_t *icon){
         icon[y*16+x/2]=col*17;
     }
 }
-static int pack_profile(const Profile *src,uint8_t **raw,int *len){
+static int pack_profile(const void *src,int size,uint8_t **raw,int *len){
     uint8_t icon[512];make_icon(icon);
     vmu_pkg_t pkg;
     memset(&pkg,0,sizeof pkg);
@@ -25,24 +39,22 @@ static int pack_profile(const Profile *src,uint8_t **raw,int *len){
     strcpy(pkg.app_id,"BRASILGT");
     pkg.icon_cnt=1;pkg.icon_data=icon;
     pkg.icon_pal[1]=0xf124;pkg.icon_pal[2]=0xfffe;pkg.icon_pal[3]=0xffc4;
-    pkg.data=(const uint8_t*)src;pkg.data_len=sizeof *src;
+    pkg.data=(const uint8_t*)src;pkg.data_len=size;
     return vmu_pkg_build(&pkg,raw,len);
 }
 /* The standard VMS header is 128 bytes. Our one icon uses 512 bytes and
    the save has no eyecatch. Rebuild to verify the complete package
    including its checksum before trusting a stored reward. */
-static int read_profile(maple_device_t *vmu,Profile *out){
+static int read_file(maple_device_t *vmu,const char *name,void *out,int size){
     void *data=NULL;int len=0;
-    if(vmufs_read(vmu,SAVE_NAME,&data,&len)<0)return 0;
+    if(vmufs_read(vmu,name,&data,&len)<0)return 0;
     int ok=0;
-    if(len>=(int)(640+sizeof *out)){
-        Profile saved;
-        memcpy(&saved,(uint8_t*)data+640,sizeof saved);
+    if(len>=640+size){
         uint8_t *known=NULL;int bytes=0;
-        if(saved.format==PROFILE_ID && saved.titles<16 && saved.starters<16 &&
-           saved.gold<65536 && pack_profile(&saved,&known,&bytes)==0){
-            if(bytes<=len && bytes>=640+(int)sizeof saved && !memcmp(known,data,bytes)){
-                *out=saved;ok=1;
+        const void *part=(const uint8_t*)data+640;
+        if(pack_profile(part,size,&known,&bytes)==0){
+            if(bytes<=len && bytes>=640+size && !memcmp(known,data,bytes)){
+                memcpy(out,part,size);ok=1;
             }
             free(known);
         }
@@ -50,34 +62,46 @@ static int read_profile(maple_device_t *vmu,Profile *out){
     free(data);
     return ok?1:-1;
 }
+static Profile check;
+static int read_profile(maple_device_t *vmu,Profile *out){
+    int ok=read_file(vmu,SAVE_NAME,out,sizeof *out);
+    return ok==1&&!valid_profile(out)?-1:ok;
+}
 static void load_profile(void){
     maple_device_t *vmu=maple_enum_type(0,MAPLE_FUNC_MEMCARD);
     if(!vmu)return;
-    int ok=read_profile(vmu,&profile);
+    int ok=read_profile(vmu,&check);
+    if(ok==1)profile=check;
+    if(!ok){
+        Legacy prev;
+        if(read_file(vmu,OLD_NAME,&prev,sizeof prev)==1 && prev.format==0x31475442u &&
+           prev.titles<16 && prev.starters<16 && prev.gold<65536){
+            migrate_profile(&prev,&profile);
+            save_note="VMU   /   PROGRESSO IMPORTADO";return;
+        }
+    }
     save_note=ok>0?"VMU   /   CARREGADO":ok<0?"VMU   /   ERRO DE LEITURA":"VMU   /   NOVO JOGO";
 }
 static void save_profile(void){
+    if(!valid_profile(&profile))return;
     maple_device_t *vmu=maple_enum_type(0,MAPLE_FUNC_MEMCARD);
     if(!vmu){save_note="SEM VMU   /   SESSAO";return;}
-    Profile prev;
-    int ok=read_profile(vmu,&prev);
+    int ok=read_profile(vmu,&check);
     if(ok<0){save_note="VMU   /   ARQUIVO INVALIDO";return;}
     if(ok>0){
-        /* A card could have been changed while racing. */
-        if((prev.titles&~profile.titles)||(prev.gold&~profile.gold)||(prev.starters&~profile.starters)){
-            save_note="VMU   /   OUTRO PERFIL";return;
-        }
-        for(int i=0;i<ROUTES;i++)if(prev.records[i]&&
-               (!profile.records[i]||prev.records[i]<profile.records[i])){
-            save_note="VMU   /   OUTRO PERFIL";return;
-        }
-        if(!memcmp(&prev,&profile,sizeof prev))return;
+        save_note="VMU   /   OUTRO PERFIL";
+        if(memcmp(&check.driver,&profile.driver,sizeof profile.driver)||
+           (check.titles&~profile.titles)||(check.gold&~profile.gold)||
+           (check.starters&~profile.starters))return;
+        for(int i=0;i<4;i++)if(check.podium[i]>profile.podium[i])return;
+        for(int i=0;i<ROUTES;i++)if(check.records[i]&&
+               (!profile.records[i]||check.records[i]<profile.records[i]))return;
+        if(!memcmp(&check,&profile,sizeof check)){save_note="VMU   /   SALVO";return;}
     }
     uint8_t *raw=NULL;int bytes=0;
     save_note="VMU   /   FALHA AO SALVAR";
-    if(pack_profile(&profile,&raw,&bytes)==0){
+    if(pack_profile(&profile,sizeof profile,&raw,&bytes)==0){
         if(vmufs_write(vmu,SAVE_NAME,raw,bytes,ok?VMUFS_OVERWRITE:0)==0){
-            Profile check;
             if(read_profile(vmu,&check)==1 && !memcmp(&check,&profile,sizeof check))
                 save_note="VMU   /   SALVO";
         }

@@ -1,3 +1,5 @@
+src/fleet.h
+__pycache__/
 *.o
 *.elf
 *.bin

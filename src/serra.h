@@ -62,5 +62,7 @@ static void route_map(int x,int y,float zoom){
         v(a-u,b-w,.90f,MILK,0);v(a+u,b+w,.90f,MILK,0);
         v(c-p,d-q,.90f,MILK,0);v(c+p,d+q,.90f,MILK,1);
     }
-    rect(x+(tx[0]-map_x)*map_scale*zoom-5,y-(tz[0]-map_z)*map_scale*zoom-5,10,10,FIRE);
+    float sx=x+(tx[0]-map_x)*map_scale*zoom,sy=y-(tz[0]-map_z)*map_scale*zoom;
+    if(started)band(sx-3,sy-3,6,6,0,.912f,0xffed8046,0xffed8046);
+    else rect(sx-5,sy-5,10,10,FIRE);
 }

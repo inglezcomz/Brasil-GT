@@ -33,9 +33,12 @@ typedef struct {
     Driver driver;
     uint8_t podium[CUPS];
     Ghost ghosts[ROUTES];
+    uint32_t past_gold;
 } Profile;
-#define PROFILE_ID 0x32475442u
+#define PREVIOUS_ID 0x32475442u
+#define PROFILE_ID 0x33475442u
 static Profile profile={.format=PROFILE_ID};
+static float boost_duration,fuel_cost;
 static int race_mode=CUP, cup, stage, single_route, slot, paused, opp_count=11, laps=4;
 static int new_cars, new_best, medal, difficulty=MEDIUM, overall, new_cup;
 static int points[12],placing[STAGES][12],live_order[12];
@@ -52,9 +55,10 @@ static int open_tracks(void){
     int n=1;while(n<CUPS && cup_open(n))n++;
     return n*STAGES;
 }
+static int time_gold(void){return count_bits(profile.gold)+profile.past_gold;}
 static int available(int id){
     if(id==3)return profile.starters==15;
-    if(id==5)return count_bits(profile.gold)>=4;
+    if(id==5)return time_gold()>=4;
     if(id>=6)return !!(profile.titles&(1u<<(id-6)));
     return 1;
 }
@@ -73,6 +77,9 @@ static void configure_event(void){
     opp_count=race_mode==TRIAL?0:11;
     init_track();
     laps=race_mode==TRIAL?0:track_laps();
+    float distance=course_m*track_laps();
+    boost_duration=clamp(distance*.000365f,1.95f,7.3f);
+    fuel_cost=distance>0?fminf(.0058f,55.f/distance):0;
     set_target_time();
 }
 static int rival_model(int k){

@@ -1,4 +1,4 @@
-/* Hand-placed centreline landmarks, in the coordinates of the four reference
+/* Hand-placed centreline landmarks, in the coordinates of the reference
    maps. The first point is the stripe. Racing distances are game values. */
 typedef struct {short x,y;} Point2;
 static const Point2 porto[]={
@@ -36,14 +36,17 @@ static const Point2 floripa[]={
  {108,163},{106,190},{105,224},{95,257},{98,280},{130,316},{169,358},
  {205,377},{247,382},{275,374}
 };
-static const Point2 *const south_line[]={porto,penha,londrina,floripa};
+#include "southeast.h"
+static const Point2 *const mapped_line[]={porto,penha,londrina,floripa,
+    jacarepagua,lima_duarte,mogi_guacu,interlagos};
 #define PTS(a) (sizeof(a)/sizeof(*a))
-static const int south_n[]={PTS(porto),PTS(penha),PTS(londrina),PTS(floripa)};
-static const int south_metres[]={3000,1250,3145,905};
-static void build_south(int index){
-    const Point2 *p=south_line[index];
-    int n=south_n[index],m=n*12;
-    static float path[769][2],arc[769];
+static const int mapped_n[]={PTS(porto),PTS(penha),PTS(londrina),PTS(floripa),
+    PTS(jacarepagua),PTS(lima_duarte),PTS(mogi_guacu),PTS(interlagos)};
+static const int mapped_metres[]={3000,1250,3145,905,5000,3200,3500,4310};
+static void build_mapped(int index){
+    const Point2 *p=mapped_line[index];
+    int n=mapped_n[index],m=n*12;
+    static float path[1153][2],arc[1153];
     for(int j=0;j<=m;j++){
         int i=(j/12)%n;
         float t=(j%12)/12.f;
@@ -64,6 +67,6 @@ static void build_south(int index){
     float dist=0;
     for(int i=0;i<TRACK;i++)dist+=segment_length(i);
     for(int i=0;i<TRACK;i++){
-        tx[i]*=south_metres[index]/dist;tz[i]*=south_metres[index]/dist;
+        tx[i]*=mapped_metres[index]/dist;tz[i]*=mapped_metres[index]/dist;
     }
 }

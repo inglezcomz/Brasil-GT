@@ -3,7 +3,7 @@ OBJS = src/main.o
 
 all: $(TARGET)
 
-src/main.o: src/fleet.h src/kart_drive.h src/serra.h src/championship.h src/routes.h src/progress.h src/opening.h src/reel.h src/interface.h src/events.h src/south.h src/ghost.h
+src/main.o: src/fleet.h src/kart_drive.h src/serra.h src/championship.h src/routes.h src/progress.h src/opening.h src/reel.h src/interface.h src/events.h src/south.h src/ghost.h src/race.h src/race_ui.h src/southeast.h
 
 src/fleet.h: tools/fleet.py
 	python3 $< $@

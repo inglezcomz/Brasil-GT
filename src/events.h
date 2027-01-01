@@ -4,17 +4,19 @@ static const char keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -";
 static const char *const options[]={"MODO CARREIRA","CAMPEONATOS","ARCADE","GHOST MODE","TELA DIVIDIDA","MULTIPLAYER ONLINE"};
 static int mode_ready(int i){return i>0&&i<4;}
 static void reset_grid(void){
-    progress=0;sideways=0;velocity=0;fuel=100;nitro=race_mode==TRIAL?0:3;
+    progress=0;sideways=0;velocity=0;fuel=100;nitro=race_mode==TRIAL?0:bottles[selected];
     lap=finished=race_ticks=paused=0;turbo_left=lateral_speed=steer=0;impact=0;
     new_cars=new_best=medal=new_cup=0;
-    configure_event();reset_rivals();place_player();begin_split();
+    configure_event();reset_rivals();place_player();begin_split();race_signals();
 }
 static void leave_race(void){
     started=0;menu=race_mode==CUP?SERIES:CIRCUITS;stage=map_stage=0;reset_grid();
 }
 static void begin_race(void){
     if(!available(selected)||!cup_open(race_mode==CUP?cup:single_route/4))return;
-    reset_grid();started=1;menu=GARAGE;
+    reset_grid();
+    if(race_mode!=TRIAL && !laps){alert=90;return;}
+    started=1;menu=GARAGE;play(ready_fx,205);
 }
 static void enter_front(void){
     menu_audio(1);
@@ -120,13 +122,13 @@ static void results_input(uint32_t pressed){
    Stronger rivals carry more speed through a turn and get back on the
    throttle earlier. A cold start still respects acceleration. */
 static float rival_target(int k,float bend){
-    static const float pace[]={.88f,.960f,1.005f};
-    static const float corner[]={.19f,.12f,.072f};
-    float speed=.93f*top_speed[selected]+.07f*54;
+    static const float pace[]={.900f,.974f,.995f};
+    static const float corner[]={.17f,.114f,.074f};
+    float speed=58.15f+.28f*(top_speed[selected]-58.15f);
     float consistency=.0095f*k;
     float form=.0035f*sinf(4.27f*k+3.44f*stage);
     float level=pace[difficulty]-consistency+form;
-    if(race_mode==CUP)level+=cup*.003f+stage*.001f;
-    if(final_round()&&k==0)level+=.006f;
+    if(race_mode==CUP)level+=cup*.0011f+stage*.0004f;
+    if(final_round()&&k==0)level+=.002f;
     return speed*level/(1+corner[difficulty]*bend);
 }

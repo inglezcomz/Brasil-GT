@@ -18,3 +18,6 @@ write("music",8,music,8000)
 write("hit",.35,lambda t:(rng.random()*2-1)*math.exp(-t*13)*.65)
 write("boost",.6,lambda t:.45*tone(180+700*t,t)*math.sin(math.pi*t/.6))
 write("engine",.48,lambda t:(.22*tone(95,t)+.12*tone(190,t)+.07*tone(285,t))*min(1,t*40,(.48-t)*40))
+# Short start-light beeps with click-free edges.
+write("ready",.15,lambda t:.45*tone(520,t)*min(1,t*160,(.15-t)*20))
+write("go",.38,lambda t:.46*tone(1040,t)*min(1,t*160,(.38-t)*12))

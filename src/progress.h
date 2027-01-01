@@ -1,8 +1,13 @@
-/* A second VMS keeps the original profile intact during migration. */
+/* Keep old VMU files byte-for-byte. The 0.9.7 payload is an exact
+   prefix of the current structure and has no past_gold field. */
+#include <stddef.h>
+#define V97_SIZE offsetof(Profile,past_gold)
+_Static_assert(V97_SIZE==6276,"Unexpected 0.9.7 save layout");
+_Static_assert(sizeof(Profile)+640<=14*512,"VMU allocation exceeded");
 static int saved_this_frame;
 static int valid_profile(const Profile *p){
     const Driver *d=&p->driver;
-    if(p->format!=PROFILE_ID||p->titles>=16||p->starters>=16||p->gold>=65536||
+    if(p->format!=PROFILE_ID||p->past_gold>8||p->titles>=16||p->starters>=16||p->gold>=65536||
        d->face>7||d->age<1||d->age>99||d->nation>=NATIONS||!d->name[0]||d->name[12])return 0;
     for(int i=0;i<CUPS;i++)if(p->podium[i]>3)return 0;
     for(int i=0;i<ROUTES;i++)if(p->ghosts[i].valid&&p->ghosts[i].car>=CARS)return 0;
@@ -12,13 +17,26 @@ static void migrate_profile(const Legacy *l, Profile *p){
     memset(p,0,sizeof *p);
     p->format=PROFILE_ID;p->titles=l->titles;p->starters=l->starters;p->gold=l->gold;
     for(int i=0;i<CUPS;i++)if(l->titles&(1u<<i))p->podium[i]=3;
-    for(int i=4;i<ROUTES;i++)p->records[i]=l->records[i];
+    p->past_gold=count_bits(l->gold&255u);p->gold&=~255u;
+    for(int i=8;i<ROUTES;i++)p->records[i]=l->records[i];
+}
+static int import_97(Profile *p){
+    if(p->format!=PREVIOUS_ID)return 0;
+    p->format=PROFILE_ID;
+    p->past_gold=count_bits(p->gold&0xf0u);
+    p->gold&=~0xf0u;
+    for(int r=4;r<8;r++){
+        p->records[r]=0;
+        memset(&p->ghosts[r],0,sizeof(Ghost));
+    }
+    return valid_profile(p);
 }
 #include <stdlib.h>
 #ifndef BRASIL_GT_HOST
 #include <dc/vmu_pkg.h>
 #include <dc/vmufs.h>
-#define SAVE_NAME "BRGT97.VMS"
+#define SAVE_NAME "BRGT98.VMS"
+#define PREVIOUS_NAME "BRGT97.VMS"
 #define OLD_NAME "BRGT1999.VMS"
 static const char *save_note="SEM VMU   /   SESSAO";
 static void make_icon(uint8_t *icon){
@@ -68,12 +86,20 @@ static int read_profile(maple_device_t *vmu,Profile *out){
     int ok=read_file(vmu,SAVE_NAME,out,sizeof *out);
     return ok==1&&!valid_profile(out)?-1:ok;
 }
+static void save_profile(void);
 static void load_profile(void){
     maple_device_t *vmu=maple_enum_type(0,MAPLE_FUNC_MEMCARD);
     if(!vmu)return;
     int ok=read_profile(vmu,&check);
     if(ok==1)profile=check;
     if(!ok){
+        int prior=read_file(vmu,PREVIOUS_NAME,&check,V97_SIZE);
+        if(prior){
+            if(prior<0 || !import_97(&check)){save_note="VMU   /   ERRO DE LEITURA";return;}
+            profile=check;
+            save_profile();saved_this_frame=0;
+            return;
+        }
         Legacy prev;
         if(read_file(vmu,OLD_NAME,&prev,sizeof prev)==1 && prev.format==0x31475442u &&
            prev.titles<16 && prev.starters<16 && prev.gold<65536){
@@ -92,7 +118,7 @@ static void save_profile(void){
     if(ok<0){save_note="VMU   /   ARQUIVO INVALIDO";return;}
     if(ok>0){
         save_note="VMU   /   OUTRO PERFIL";
-        if(memcmp(&check.driver,&profile.driver,sizeof profile.driver)||
+        if(check.past_gold!=profile.past_gold||memcmp(&check.driver,&profile.driver,sizeof profile.driver)||
            (check.titles&~profile.titles)||(check.gold&~profile.gold)||
            (check.starters&~profile.starters))return;
         for(int i=0;i<4;i++)if(check.podium[i]>profile.podium[i])return;

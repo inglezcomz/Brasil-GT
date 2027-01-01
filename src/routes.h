@@ -1,21 +1,19 @@
 #include "south.h"
 enum { CUPS=4, STAGES=4, ROUTES=CUPS*STAGES };
-static const char *const cups[CUPS]={"SUL","NORDESTE","CENTRO-OESTE","SUDESTE"};
+static const char *const cups[CUPS]={"SUL","SUDESTE","CENTRO-OESTE","NORDESTE"};
 static const char *const tracks[ROUTES]={
     "PORTO ALEGRE","PENHA","LONDRINA","FLORIANÓPOLIS",
-    "PRAIA BRAVA","ILHA DO MEL","COSTA AZUL","FAROL DA BARRA",
+    "JACAREPAGUÁ","LIMA DUARTE","MOGI GUAÇU","INTERLAGOS",
     "TERRA ROXA","RUA DO CAFE","VALE DO IPE","ROTA DO SOL",
     "LINHA VERDE","VIA EXPRESSA","MARGINAL","ANEL PAULISTA"
 };
-static const char *const states[]={"RIO GRANDE DO SUL","SANTA CATARINA","PARANÁ","SANTA CATARINA"};
-static const char *subtitle(int r){return r<4?states[r]:cups[r/4];}
+static const char *const states[]={"RIO GRANDE DO SUL","SANTA CATARINA","PARANÁ","SANTA CATARINA",
+    "RIO DE JANEIRO","MINAS GERAIS","SÃO PAULO","SÃO PAULO"};
+static const char *subtitle(int r){return r<8?states[r]:cups[r/4];}
 static int route;
-static int environment_zone(void){return route==1||route==3?1:route==2?2:route/4;}
-static const int16_t knots[ROUTES-4][12][2]={
-    {{265,0},{265,103},{121,118},{-9,118},{-169,118},{-270,87},{-270,-34},{-233,-124},{-97,-127},{45,-103},{209,-136},{265,-92}},
-    {{187,0},{187,102},{89,217},{-71,216},{-73,70},{-209,43},{-206,-70},{-115,-190},{8,-201},{66,-99},{164,-159},{187,-90}},
-    {{199,0},{184,113},{74,121},{-34,205},{-184,160},{-106,29},{-218,-67},{-169,-181},{-74,-133},{72,-197},{149,-155},{210,-90}},
-    {{225,0},{217,154},{116,200},{13,178},{-116,67},{-195,130},{-264,7},{-154,-81},{-173,-176},{59,-185},{-1,-43},{210,-86}},
+static int environment_zone(void){static const uint8_t zone[]={0,1,2,1,1,0,2,3};
+    return route<8?zone[route]:route/4;}
+static const int16_t knots[ROUTES-8][12][2]={
     {{197,0},{197,164},{103,164},{-26,129},{-150,175},{-227,91},{-184,10},{-222,-113},{-94,-157},{5,-32},{117,-188},{197,-115}},
     {{249,0},{206,104},{-41,195},{-215,155},{-125,79},{-224,0},{-146,-75},{-208,-179},{-49,-187},{70,-93},{202,-182},{251,-90}},
     {{189,0},{189,180},{43,193},{-21,109},{-201,179},{-207,56},{-37,40},{-165,-115},{-65,-185},{27,-126},{185,-185},{189,-84}},
@@ -33,7 +31,7 @@ static float road_scale;
 static unsigned char clear_side[TRACK][2];
 static void verges(void){
     road_scale=route==1?.70f:route==3?.635f:1.f;
-    if(route>=4)return;
+    if(route>=8)return;
     for(int i=0;i<TRACK;i++)for(int j=0;j<2;j++){
         float lateral=j?16:-16;
         float x=tx[i]+lateral*nx[i],z=tz[i]+lateral*nz[i];
@@ -51,12 +49,12 @@ static void verges(void){
     }
 }
 static void init_track(void){
-    if(route<4){
-        build_south(route);
+    if(route<8){
+        build_mapped(route);
     }else{
         enum { N=192 };
         static float line[N+1][2],dist[N+1];
-        const int16_t (*p)[2]=knots[route-4];
+        const int16_t (*p)[2]=knots[route-8];
         for(int j=0;j<=N;j++){
             int i=j/16;
             float t=(j%16)/16.f,u=1-t;
@@ -82,7 +80,17 @@ static void init_track(void){
         course_m+=segment_length(i);
         x0=fminf(tx[i],x0);x1=fmaxf(tx[i],x1);z0=fminf(tz[i],z0);z1=fmaxf(tz[i],z1);
     }
+    if(route<8)course_m=mapped_metres[route];
     verges();
     map_x=.5f*(x0+x1);map_z=.5f*(z0+z1);map_scale=fminf(130/(x1-x0),72/(z1-z0));
 }
-static int track_laps(void){return course_m>=2000?4:course_m>=1100?5:6;}
+/* Race length is expressed in whole metres, exactly as on the card.
+   Reject a route longer than the maximum rather than silently overrunning it. */
+enum { MAX_RACE_M=10500 };
+static int laps_for(int metres){
+    if(metres<1 || metres>MAX_RACE_M)return 0;
+    int preferred=metres>=2000?4:metres>=1100?5:6;
+    int limit=MAX_RACE_M/metres;
+    return preferred<limit?preferred:limit;
+}
+static int track_laps(void){return laps_for((int)ceilf(course_m));}

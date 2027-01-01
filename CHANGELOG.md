@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.9 — Copa Centro-Oeste
+
+- Campo Grande, Cuiabá, Goiânia e Brasília substituem as quatro pistas provisórias da terceira copa. As etapas têm 3, 2, 2 e 2 voltas.
+- Campeonatos e Arcade usam até 10,5 km com mínimo de duas voltas. Brasília soma 10,952 km. Ghost Mode segue sem limite.
+- Corrigido o desaparecimento do piso sob o carro em Jacarepaguá e outros circuitos longos. A pista usa bordas compartilhadas, textura contínua e visibilidade pelas duas extremidades de cada trecho.
+- Minimapa sem painel de fundo. Todos os marcadores seguem o traçado, inclusive quando o pelotão se agrupa.
+- A direção exige ação nas curvas e permite fechá-las com o freio. Rivais usam nitro individual e acompanham um ritmo diferente em cada dificuldade.
+- Cinco luzes vermelhas em sequência e cinco verdes simultâneas. O botão Y alterna entre câmera próxima, capô e primeira pessoa.
+- Música em repetição removida. Motor do jogador, trocas de marcha, tráfego próximo, derrapagens e impactos acompanham a corrida.
+- O perfil usa `BRGT99.VMS` e requer 14 blocos livres. A importação preserva o arquivo da 0.9.8.
+
 ## 0.9.8 — Copa Sudeste
 
 - Copa 2 com Jacarepaguá, Lima Duarte, Mogi Guaçu e Interlagos. As demais copas são Sul, Centro-Oeste e Nordeste, nessa ordem relativa.

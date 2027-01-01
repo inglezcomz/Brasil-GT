@@ -1,14 +1,14 @@
 # Brasil GT — Dreamcast
 
-**0.9.8 · Copa Sudeste e largada**
+**0.9.9 · Copa Centro-Oeste**
 
 Corrida arcade da Momentum Lab em C, KallistiOS e PowerVR. O projeto imagina uma produção brasileira de 1999 para o Dreamcast. A direção adapta o KartCore 1.1.0 do Inglez Kart Engine.
 
-![Menu principal com os seis modos](docs/screenshots/menu-0.9.7.png)
+![Campo Grande na câmera do capô](docs/screenshots/capo-gol-0.9.9.png)
 
 ## Começar a jogar
 
-Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.8](https://github.com/inglezcomz/Brasil-GT/actions/runs/53175001192). Extraia o ZIP e abra `Brasil-GT-0.9.8.cdi` no Flycast. START pula a abertura. Na tela de título, pressione START para entrar.
+Baixe o artefato **brasil-gt-cdi** da [compilação 0.9.9](https://github.com/inglezcomz/Brasil-GT/actions/runs/53180075126). Extraia o ZIP e abra `Brasil-GT-0.9.9.cdi` no Flycast. START pula a abertura. Na tela de título, pressione START para entrar.
 
 Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nacionalidade e confirme. Há quatro homens e quatro mulheres. O retrato e os dados do piloto servem apenas para personalizar o perfil. Na próxima partida com o mesmo VMU o jogo abre o menu principal.
 
@@ -36,7 +36,9 @@ Na primeira vez, escolha um dos oito retratos, digite o nome, ajuste idade e nac
 | Prova escolhida | START ou A | Largar na pista selecionada ou iniciar a copa na primeira etapa |
 | Corrida | R e L ou cima e baixo | Acelerar e frear |
 | Corrida | Analógico ou direcional | Virar |
-| Corrida | A, Y e X | Acionar o nitro, alternar entre a câmera próxima e a primeira pessoa e ativar ou silenciar o áudio |
+| Corrida | A | Usar uma carga de nitro |
+| Corrida | Y | Alternar entre câmera próxima, capô e primeira pessoa |
+| Corrida | X | Silenciar ou reativar o áudio |
 | Corrida | START | Pausar e retomar |
 | Pausa | A ou B | Reiniciar a etapa ou sair da sessão |
 | Resultado | START ou A | Avançar para a próxima prova ou voltar ao seletor |
@@ -54,19 +56,29 @@ No Arcade e nos Campeonatos, a dificuldade muda a velocidade dos rivais, o ritmo
 
 ## Na pista
 
-O semáforo acende de cima para baixo. O vermelho e o amarelo duram um segundo cada. Segure R para acelerar quando aparecer o verde. O relógio, os adversários e o consumo só começam no verde. A pausa interrompe a contagem e o reinício repete a largada.
+O painel sobre o grid acende cinco luzes vermelhas da esquerda para a direita. Você pode segurar o acelerador durante a contagem. As cinco luzes verdes liberam os carros, o relógio e o consumo no mesmo instante. A pausa congela a contagem. Reiniciar repete a largada.
 
-| Vermelho | Amarelo | Verde |
+| Aguardando | Grid pronto | Largada |
 | --- | --- | --- |
-| ![Aguardar](docs/screenshots/vermelho-0.9.8.png) | ![Preparar](docs/screenshots/amarelo-0.9.8.png) | ![Largar](docs/screenshots/verde-0.9.8.png) |
+| ![Contagem da largada](docs/screenshots/contagem-0.9.9.png) | ![Cinco luzes vermelhas](docs/screenshots/vermelho-0.9.9.png) | ![Cinco luzes verdes](docs/screenshots/verde-0.9.9.png) |
 
-Use Y para alternar entre as duas câmeras. O minimapa identifica seu carro em amarelo, os adversários em azul, o chefe da final em laranja e o fantasma em verde-água. O piloto reage em português ao nitro e às ultrapassagens. Há frases especiais ao superar o chefe. As falas para rivais humanos ficam reservadas para quando o multiplayer existir.
+Alivie o acelerador antes de uma curva fechada e vire para o lado da saída. Com o volante centralizado, o carro tende a sair pela tangente. A freada ajuda a fechar a curva. A pista perde aderência junto à barreira. Cada rival usa o próprio nitro nas retas. O ritmo de cada nível independe da distância até o jogador.
 
-| Nitro na câmera próxima | Primeira pessoa em Interlagos |
+O botão Y percorre três câmeras. A câmera do capô usa a carroceria do modelo escolhido. A primeira pessoa mantém a visão livre da pista. O traçado do minimapa tem contorno fino e fundo transparente. O ponto amarelo indica o piloto, o azul os rivais, o laranja o chefe da final e o verde-água o fantasma. Quando os carros passam juntos, os marcadores podem se sobrepor.
+
+O motor responde à velocidade, às trocas de marcha e ao acelerador. O som do rival mais próximo muda com a distância e a velocidade relativa. Frear forte ou forçar uma curva faz os pneus cantarem. Batidas nas barreiras e nos outros carros têm som de impacto. A barra sobre o velocímetro indica o giro e o algarismo ao lado mostra a marcha. Os menus ficam em silêncio. A abertura mantém seus efeitos sonoros.
+
+| Câmera próxima em Jacarepaguá | Câmera do capô em Cuiabá |
 | --- | --- |
-| ![Nitro em Jacarepaguá](docs/screenshots/nitro-0.9.8.png) | ![Vista do piloto](docs/screenshots/primeira-pessoa-0.9.8.png) |
-| **Ultrapassagem** | **Ghost Mode** |
-| ![Reação da piloto](docs/screenshots/ultrapassagem-0.9.8.png) | ![Recorde e fantasma recuperados](docs/screenshots/ghost-0.9.8.png) |
+| ![Chevette na primeira curva](docs/screenshots/asfalto-0.9.9.png) | ![Capô do Fusca](docs/screenshots/capo-fusca-0.9.9.png) |
+| **Primeira pessoa em Brasília** | **Disputa em Goiânia** |
+| ![Pista livre de carroceria](docs/screenshots/primeira-pessoa-0.9.9.png) | ![Corsa em Goiânia](docs/screenshots/corsa-pista-0.9.9.png) |
+
+| Nitro em Campo Grande | Ultrapassagem |
+| --- | --- |
+| ![Acionamento do nitro](docs/screenshots/nitro-0.9.9.png) | ![Reação do piloto](docs/screenshots/ultrapassagem-0.9.9.png) |
+
+O piloto reage em português ao nitro e às ultrapassagens. Há frases especiais ao superar o chefe. As falas para rivais humanos ficam reservadas para quando o multiplayer existir.
 
 Após a bandeirada, o carro segue automaticamente e os demais pilotos continuam na pista. O painel fixa a classificação, o tempo e os pontos na passagem pela linha. A ou START avança. No meio de uma copa, B abandona o campeonato.
 
@@ -76,7 +88,7 @@ Após a bandeirada, o carro segue automaticamente e os demais pilotos continuam 
 
 ## Limite por prova
 
-O Arcade e os Campeonatos usam o teto de **10.500 m**. O jogo parte de 6 voltas para circuitos abaixo de 1.100 m, 5 para circuitos abaixo de 2.000 m e 4 para os demais. Reduz a quantidade até caber no limite. O cálculo em [routes.h](src/routes.h) também se aplica aos próximos circuitos. O teste de temporada exige que cada pista comporte ao menos uma volta inteira. O Ghost Mode continua livre.
+Campeonatos e Arcade têm limite de **10,5 km** com **mínimo de duas voltas**. O jogo começa com seis voltas para circuitos abaixo de 1.100 m, cinco para os de 1.100 a 1.999 m e quatro para os demais. Reduz a quantidade até caber no limite, preservando o mínimo. Quando uma volta passa de 5.250 m, a prova tem duas voltas mesmo que a distância total ultrapasse 10.500 m. A mesma [regra](src/routes.h) se aplica aos circuitos futuros. O Ghost Mode continua livre.
 
 As extensões abaixo são de jogo. Os circuitos adaptam os mapas recebidos à dirigibilidade arcade. A demonstração do título percorre também as pistas bloqueadas.
 
@@ -114,6 +126,23 @@ Cada circuito parte de um conjunto de pontos do [mapa do Sudeste](src/southeast.
 | **Mogi Guaçu** | **Interlagos** |
 | ![Mogi Guaçu](docs/screenshots/mogi-guacu-0.9.8.png) | ![Interlagos](docs/screenshots/interlagos-0.9.8.png) |
 
+## Campeonato 3 · Região Centro-Oeste
+
+A copa abre com o bronze ou melhor na classificação geral do Sudeste. Os traçados adaptam as referências enviadas para Campo Grande, Cuiabá, Goiânia e Brasília. Cuiabá segue o sentido horário. Em Brasília, as duas voltas somam 452 m acima do teto.
+
+| Etapa | Cidade | Estado ou distrito | Volta | Voltas | Prova |
+| --- | --- | --- | ---: | ---: | ---: |
+| 1 | Campo Grande | Mato Grosso do Sul | 3.430 m | 3 | 10.290 m |
+| 2 | Cuiabá | Mato Grosso | 4.450 m | 2 | 8.900 m |
+| 3 | Goiânia | Goiás | 3.820 m | 2 | 7.640 m |
+| 4 | Brasília | Distrito Federal | 5.476 m | 2 | 10.952 m |
+
+| Campo Grande | Cuiabá |
+| --- | --- |
+| ![Campo Grande](docs/screenshots/campo-grande-0.9.9.png) | ![Cuiabá](docs/screenshots/cuiaba-0.9.9.png) |
+| **Goiânia** | **Brasília** |
+| ![Goiânia](docs/screenshots/goiania-0.9.9.png) | ![Brasília](docs/screenshots/brasilia-0.9.9.png) |
+
 ## Classificação e desbloqueios
 
 Os dez primeiros recebem 25, 18, 15, 12, 10, 8, 6, 4, 2 e 1 ponto, respectivamente. Em empate, ganha quem tiver mais vitórias, depois mais segundos lugares e assim por diante. Se o empate persistir, prevalece o resultado da etapa mais recente.
@@ -125,7 +154,7 @@ Os dez primeiros recebem 25, 18, 15, 12, 10, 8, 6, 4, 2 e 1 ponto, respectivamen
 | 3 · Centro-Oeste | Bronze ou melhor no Sudeste | Del Rey Ghia 1990/91 |
 | 4 · Nordeste | Bronze ou melhor no Centro-Oeste | Corolla SE-G 1998/99 |
 
-Centro-Oeste e Nordeste continuam provisórios, com os oito traçados fictícios anteriores.
+A Copa Nordeste ainda usa quatro traçados provisórios.
 
 ![Copa Sudeste bloqueada antes do pódio no Sul](docs/screenshots/bloqueio-0.9.8.png)
 
@@ -170,11 +199,11 @@ O Gol GTS 1987, o Fusca 1959, o Corsa Wind 1994 e o Palio ED 1996 estão dispon�
 
 ## Progresso no VMU
 
-O perfil usa o primeiro VMU e ocupa 14 blocos em `BRGT98.VMS`. Além do cadastro, ele guarda pódios, carros liberados, medalhas, tempos e a trajetória de cada volta recordista. A cada um dos 128 pontos do circuito, o jogo registra quando o carro chegou e a posição lateral. O fantasma interpola esses dados durante a volta seguinte. Se você sair de uma copa incompleta, a próxima tentativa começa na primeira etapa.
+O perfil usa o primeiro VMU e ocupa 14 blocos em `BRGT99.VMS`. Além do cadastro, ele guarda pódios, carros liberados, medalhas, tempos e a trajetória de cada volta recordista. A cada um dos 128 pontos do circuito, o jogo registra quando o carro chegou e a posição lateral. O fantasma interpola esses dados durante a volta seguinte. Se você sair de uma copa incompleta, a próxima tentativa começa na primeira etapa.
 
-Na primeira execução com o VMU da 0.9.7, o jogo lê `BRGT97.VMS` e cria outro arquivo. Reserve 14 blocos livres. O piloto, os pódios por número de copa, os carros e o progresso para liberar o Fiesta são mantidos. Os tempos e fantasmas seguem nas doze pistas preservadas. Os quatro novos circuitos do Sudeste começam sem recordes.
+Reserve **14 blocos livres** na primeira execução com o VMU antigo. O jogo importa o piloto, os pódios, os carros liberados e o progresso de ouros para o Fiesta. Lê primeiro o arquivo da 0.9.8, depois o da 0.9.7 se o anterior estiver ausente. Preserva os dados dos circuitos que mantiveram os traçados. Na migração da 0.9.8, só os quatro circuitos novos do Centro-Oeste começam sem tempos ou fantasmas. Os arquivos anteriores ficam intactos.
 
-Quando há somente o arquivo antigo `BRGT1999.VMS`, a importação preserva as conquistas e os tempos das oito pistas mantidas e pede o cadastro do piloto. Os arquivos de origem permanecem intactos. Sem VMU, o progresso vale durante a sessão.
+O arquivo mais antigo, `BRGT1999.VMS`, mantém as conquistas e os tempos dos quatro traçados preservados e requer um cadastro de piloto. Sem VMU, o progresso vale durante a sessão.
 
 ## Compilação e testes
 
@@ -182,7 +211,7 @@ O [workflow do Dreamcast](.github/workflows/dreamcast.yml) gera as vinte malhas,
 
 O [renderizador](tools/film.cpp) usa a mesma geometria gerada por `tools/fleet.py`. O [roteiro de quadros](src/reel.h) define os cortes a 24 quadros por segundo. O vídeo ocupa 7.473.152 bytes na memória principal durante a abertura. Cada bloco de 2 × 2 pixels usa um índice de oito bits em uma tabela RGB565 por quadro. A segunda arquibancada reutiliza a primeira com a coordenada horizontal invertida. O jogo libera a memória do filme ao entrar no título.
 
-Os efeitos de motor e torcida em `assets` foram gerados com Sound. A [mixagem](tools/foley.py) acrescenta pulsos de combustão, vento, reverberação e as quatro batidas. O disco usa efeitos mono a 16 kHz. Para atualizar a textura da marca depois de editar [title.svg](tools/title.svg), rode `sh tools/title.sh` com Inkscape, ImageMagick e Perl.
+Os efeitos de motor, pneus, impacto e torcida em `assets` foram gerados para o jogo. A [mixagem](tools/foley.py) acrescenta pulsos de combustão, vento, reverberação e as quatro batidas. O motor usa duas bases mono de 16 kHz. O [gerador de áudio](tools/audio.py) prepara as amostras e o [mixer](src/motor.h) ajusta a reprodução durante a corrida. Para atualizar a textura da marca depois de editar [title.svg](tools/title.svg), rode `sh tools/title.sh` com Inkscape, ImageMagick e Perl.
 
 Para rodar a simulação em um computador com compilador C e Python 3, use os comandos abaixo na raiz do repositório.
 
@@ -196,7 +225,11 @@ cc -std=c11 -O2 tests/opening.c -lm -o /tmp/brgt-scenes
 
 O teste exercita a lógica do jogo com entradas de controle programadas. Inclui uma corrida Arcade, as 64 etapas das quatro copas com os quatro carros iniciais e 40 voltas cronometradas. Uma das sessões de Ghost Mode segue por dez voltas consecutivas. A camada de teste dispensa renderização, áudio e VMU.
 
-Na 0.9.8, o teste também cobre o teto das 16 provas, a imobilização antes do verde, as duas câmeras, as reações, a quantidade de nitro, a importação e os quatro segundos após a bandeirada. No Flycast, uma corrida Arcade com comandos automatizados no Fácil terminou com o Fusca da Bia em primeiro em Florianópolis, com 1min38s86. O teste incluiu as quatro largadas do Sudeste e a recuperação de um recorde de 18,73 s da 0.9.7. A validação no Dreamcast físico continua pendente.
+Na 0.9.9, o teste percorre as 16 pistas com as três câmeras, verifica se os trechos perto do carro se mantêm visíveis e compara as posições do mapa com a linha da pista. Também verifica o mínimo de voltas, o painel de largada, o giro, a troca de marchas, os gatilhos de derrapagem e colisão e a migração dos perfis.
+
+As capturas da 0.9.9 são do CDI no Flycast com comandos programados. Um VMU de teste com os pódios necessários deu acesso ao Centro-Oeste. Na passagem por Jacarepaguá, a verificação de 326 quadros consecutivos com o Chevette confirmou a correção do piso na reta e na primeira curva. A pausa e o botão X interromperam o áudio, e os arquivos de origem no VMU permaneceram idênticos. A validação em um Dreamcast físico continua pendente.
+
+Na 0.9.8, o teste também cobriu o teto das 16 provas, a imobilização antes do verde, as duas câmeras, as reações, a quantidade de nitro, a importação e os quatro segundos após a bandeirada. No Flycast, uma corrida Arcade com comandos automatizados no Fácil terminou com o Fusca da Bia em primeiro em Florianópolis, com 1min38s86. O teste incluiu as quatro largadas do Sudeste e a recuperação de um recorde de 18,73 s da 0.9.7. A validação no Dreamcast físico continua pendente.
 
 No Flycast, a versão 0.9.7 passou pelos testes de cadastro, retorno do perfil após reiniciar, seleção das quatro pistas do Sul, corrida Arcade, pausa, Ghost Mode e recuperação do fantasma no VMU. Os dois blocos do arquivo anterior foram comparados após a importação e permaneceram idênticos. Os oito retratos foram gerados para o jogo e estão em `assets/drivers.rgb` como textura RGB565 de 512 × 256 pixels.
 

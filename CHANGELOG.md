@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.5 — Garagem 1999
+
+- Gol GTS 1987 preservado. O Peugeot 106 XN azul de primeira geração ocupa o lugar do Celta. Chegam o Chevette Tubarão, o Chevette Hatch cinza, o Del Rey Ghia vinho e o Corolla SE-G prata.
+- Dez carros com duas malhas por modelo. Quatro estão disponíveis desde a largada, quatro vêm dos duelos e dois de conquistas especiais.
+- Quatro campeonatos de quatro etapas, com classificação por pódio e um duelo na final. Quinze traçados inéditos se juntam a Serra Dourada em quatro ambientes.
+- Grande Prêmio de oito voltas, Contra o Relógio com meta de ouro e mapa do circuito no seletor. Pausa, reinício e retorno à garagem.
+- Títulos, conquistas e recordes são salvos no VMU. A simulação da temporada integra a compilação.
+- Capturas do CDI no Flycast e referências de carroceria em [docs/garagem.md](docs/garagem.md).
+
 ## 0.9.4 — Primeiras séries
 - Novas malhas de jogo e de tráfego para os seis carros. O arquivo docs/garagem.md reúne as referências e medidas.
 - Entre-eixos, pneus, rodas, vidros, vincos, faróis, lanternas e para-choques próprios por modelo.

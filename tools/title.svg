@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="256" viewBox="0 0 1024 256">
+ <defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".19" stop-color="#effbff"/><stop offset=".48" stop-color="#a8c6e3"/>
+   <stop offset=".49" stop-color="#5984bb"/><stop offset=".55" stop-color="#7194ba"/><stop offset=".9" stop-color="#f1fdff"/><stop offset="1" stop-color="#cee0f6"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="#fffee1"/><stop offset=".2" stop-color="#fff489"/><stop offset=".49" stop-color="#ffcc0d"/>
+   <stop offset=".5" stop-color="#e65302"/><stop offset=".68" stop-color="#ff8f02"/><stop offset="1" stop-color="#ffe02e"/>
+  </linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="0.1" y2="1">
+   <stop stop-color="#eaf7ff"/><stop offset=".47" stop-color="#7f9dbf"/><stop offset=".64" stop-color="#20366a"/><stop offset="1" stop-color="#030c27"/>
+  </linearGradient>
+  <path id="br" fill-rule="evenodd" d="M0 0 H83 L97 13 V48 L86 57 L97 66 V101 L82 116 H0Z M34 26 V45 H62 V26 Z M34 70 V90 H62 V70Z
+  M105 0H189L202 13V62L189 73H182L207 116H167L145 76H140V116H105Z M140 26V50H167V26Z
+  M209 116L236 0H304L331 116H292L288 94H251L247 116Z M256 67H282L275 28H264Z
+  M335 116V87H398V72H350L335 58V15L350 0H432V29H370V44H418L433 58V101L418 116Z
+  M441 0H477V116H441Z M486 0H522V85H586V116H486Z"/>
+  <path id="gt" d="M596 134L576 113V-8L600-33H752V9H630V91H697V70H654V33H750V111L727 134Z M769-33H939L932 12H872V134H816V12H762Z"/>
+  <g id="brand"><use xlink:href="#br"/><use xlink:href="#gt"/></g>
+ </defs>
+ <g transform="translate(67 70) scale(.975 1) skewX(-17)" stroke-linejoin="round">
+  <g fill="#07142c" stroke="#07142c">
+   <use xlink:href="#brand" y="14" stroke-width="25"/><use xlink:href="#brand" stroke-width="26"/>
+  </g>
+  <use xlink:href="#brand" stroke="url(#rim)" fill="#142351" stroke-width="19" y="3"/>
+  <use xlink:href="#brand" fill="#061637" stroke="#061637" stroke-width="12"/>
+  <path fill="#0fbc6c" d="M-6-16L422-48H533L526-18Z"/>
+  <path fill="#ffe238" d="M114-18L497-39H586L569-16Z"/>
+  <path fill="#092353" d="M-8 131H563L596 170L151 159L8 149Z"/>
+  <path fill="#0fb462" d="M-7 132H315L303 149L-7 144Z"/>
+  <path fill="#ffda18" d="M300 132H543L567 158L280 149Z"/>
+  <g fill="#fff">
+   <path d="M331 132H350V143H331Z M350 143H369V154H350Z M369 132H388V143H369Z M388 143H407V154H388Z M407 132H426V143H407Z M426 143H445V154H426Z M445 132H464V143H445Z M464 143H483V154H464Z M483 132H502V143H483Z M502 143H521V154H502Z"/>
+  </g>
+  <path fill="#0a1c37" d="M331 143H350V154H331Z M350 132H369V143H350Z M369 143H388V154H369Z M388 132H407V143H388Z M407 143H426V154H407Z M426 132H445V143H426Z M445 143H464V154H445Z M464 132H483V143H464Z M483 143H502V154H483Z M502 132H521V143H502Z"/>
+  <use xlink:href="#br" y="6" stroke="#223960" stroke-width="5" fill="#0c2148"/>
+  <use xlink:href="#br" stroke="#fff" stroke-width="3.5" fill="url(#steel)"/>
+  <use xlink:href="#gt" stroke="#101532" stroke-width="19" y="4" fill="#ff3713"/>
+  <use xlink:href="#gt" stroke="#bc3906" stroke-width="6" y="6" fill="#fd4912"/>
+  <use xlink:href="#gt" stroke="#fff293" stroke-width="4" fill="url(#gold)"/>
+ </g>
+</svg>

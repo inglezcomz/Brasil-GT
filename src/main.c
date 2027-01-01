@@ -699,11 +699,30 @@ static void simulate(cont_state_t *state,uint32_t buttons,uint32_t pressed){
     speed_zoom+=((velocity/top_speed[selected]+(turbo_left>0?.36f:0))-speed_zoom)*.075f;
     cam_heading=angle_wrap(cam_heading+angle_wrap(travel_heading-cam_heading)*(free_turn?.24f:.17f));
 }
+static void draw_course(float view){
+    panorama(view);
+    for(int i=0;i<TRACK;i++) {
+        float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
+        if(dx*dx+dz*dz>180.0f*180.0f)continue;
+        if(dx*sin_dir+dz*cos_dir < -30)continue;
+        if(dx*dx+dz*dz<135.0f*135.0f)scenery(i);
+        strip(i,-10.1f,-9,0xff73777a);
+        strip(i,9,10.1f,0xff73777a);
+        const uint32_t asphalt[]={0xff686d7d,0xff787d84,0xff786b6b,0xff454862};
+        strip(i,-8,8,asphalt[route/4]+((i&1)?0:0x030203));
+        if(i%3==0)strip(i,-.085f,.085f,0xfff5eac8);
+        strip(i,-8,-7.83f,0xfffff7dc);strip(i,7.83f,8,0xfffff7dc);
+        wall(i,-10.1f);wall(i,10.1f);
+        strip(i,-9,-8,(i&1)?0xffeeeeee:0xffff5035);
+        strip(i,8,9,(i&1)?0xffeeeeee:0xffff5035);
+    }
+}
+#include "opening.h"
 int main(int argc,char **argv) {
     (void)argc;(void)argv;
     /* Dense starting grids exceed the default 512 KiB vertex buffer. */
     pvr_init_params_t params={
-        .opb_sizes={PVR_BINSIZE_32,0,0,0,0},
+        .opb_sizes={PVR_BINSIZE_32,0,PVR_BINSIZE_16,0,0},
         .vertex_buf_size=1536*1024
     };
     if(pvr_init(&params)<0)return 1;
@@ -711,12 +730,15 @@ int main(int argc,char **argv) {
     pvr_poly_cxt_col(&ctx,PVR_LIST_OP_POLY);
     ctx.gen.culling=PVR_CULLING_NONE;
     pvr_poly_compile(&header,&ctx);
+    still_loading(.03f);
     audio_init();
     init_pencil();
     load_profile();
     reset_grid();
+    boot_movie();
     uint32_t previous=0,pending=0;
     uint64_t last_us=timer_us_gettime64();
+    screen_start=last_us;
     double accumulator=0;
     uint64_t fps_start=last_us;
     while(1) {
@@ -730,12 +752,25 @@ int main(int argc,char **argv) {
         last_us=now;
         frames++;if(now-fps_start>=1000000){fps=(int)(frames*1000000ULL/(now-fps_start));frames=0;fps_start=now;}
         if(elapsed>.25)elapsed=.25;
+        if(screen!=GAME){
+            title_input(now,pending);pending=0;
+            if(screen!=GAME){
+                opening(now,(float)elapsed);
+                continue;
+            }
+            accumulator=0;elapsed=0;
+        }
         accumulator+=elapsed;
         int steps=0;
         while(accumulator>=1.0/60.0 && steps<15){
             accumulator-=1.0/60.0;steps++;
             uint32_t pressed=pending;pending=0;
             simulate(state,buttons,pressed);
+        }
+        if(!started && !menu){
+            enter_title(now);accumulator=0;
+            opening(now,0);
+            continue;
         }
         float x=player_x,z=player_z,dir=player_heading;
         float view=started?cam_heading:player_heading+.85f+orbit;
@@ -745,22 +780,7 @@ int main(int argc,char **argv) {
         cam_x=x-distance*sin_dir;cam_z=z-distance*cos_dir;
         pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
         pvr_prim(&header,sizeof(header));active_header=-1;
-        panorama(view);
-        for(int i=0;i<TRACK;i++) {
-            float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
-            if(dx*dx+dz*dz>180.0f*180.0f)continue;
-            if(dx*sin_dir+dz*cos_dir < -30)continue;
-            if(dx*dx+dz*dz<135.0f*135.0f)scenery(i);
-            strip(i,-10.1f,-9,0xff73777a);
-            strip(i,9,10.1f,0xff73777a);
-            const uint32_t asphalt[]={0xff686d7d,0xff787d84,0xff786b6b,0xff454862};
-            strip(i,-8,8,asphalt[route/4]+((i&1)?0:0x030203));
-            if(i%3==0)strip(i,-.085f,.085f,0xfff5eac8);
-            strip(i,-8,-7.83f,0xfffff7dc);strip(i,7.83f,8,0xfffff7dc);
-            wall(i,-10.1f);wall(i,10.1f);
-            strip(i,-9,-8,(i&1)?0xffeeeeee:0xffff5035);
-            strip(i,8,9,(i&1)?0xffeeeeee:0xffff5035);
-        }
+        draw_course(view);
         for(int k=0;k<opp_count;k++) {
             float ax,az,aa;
             sample(rivals[k],&ax,&az,&aa);

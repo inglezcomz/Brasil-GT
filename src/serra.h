@@ -161,7 +161,7 @@ static void showroom(void){
     band(379,25,13,70,-18,.81f,GOLD,FIRE);
     band(398,25,7,70,-18,.81f,FIRE,FIRE);
     lettering(40,36,6,"BRASIL",MILK);lettering(275,36,6,"GT",GOLD);
-    lettering(34,82,1,"1999 EDITION    /    MOMENTUM LAB    /    0.9.5",0xffadcddf);
+    lettering(34,82,1,"1999 EDITION    /    MOMENTUM LAB    /    0.9.6",0xffadcddf);
     band(429,31,194,54,-13,.82f,NIGHT,0xff203651);
     lettering(442,42,1,race_mode==CUP?cups[cup]:tracks[route],GOLD);
     lettering(439,60,1,modes[race_mode],MILK);

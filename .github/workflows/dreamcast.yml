@@ -12,6 +12,16 @@ jobs:
         run: python3 tools/fleet.py src/fleet.h
       - name: Test championships and unlocks
         run: cc -std=c11 -O2 tests/season.c -lm -o /tmp/brgt-test && /tmp/brgt-test
+      - name: Test opening, title camera and skip
+        run: cc -std=c11 -O2 tests/opening.c -lm -o /tmp/brgt-scenes && /tmp/brgt-scenes
+      - name: Render the opening and mix the sound effects
+        run: |
+          mkdir -p disc
+          g++ -std=c++17 -O3 -ffast-math -fopenmp tools/film.cpp -o /tmp/brgt-film
+          /tmp/brgt-film disc/intro.dat
+          cp assets/title.argb disc/title.dat
+          python3 tools/foley.py
+          test "$(wc -c < disc/title.dat)" -eq 131072
       - name: Build ELF
         run: docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src einsteinx2/dcdev-kos-toolchain:gcc-9 make
       - name: Upload ELF
@@ -25,7 +35,7 @@ jobs:
           sudo apt-get install -y libpng-dev
           git clone --depth 1 https://github.com/KallistiOS/KallistiOS.git /tmp/kos
           make -C /tmp/kos/utils/makeip
-          /tmp/kos/utils/makeip/makeip -g "BRASIL GT" -c "Momentum Lab" -e V0.950 IP.BIN
+          /tmp/kos/utils/makeip/makeip -g "BRASIL GT" -c "Momentum Lab" -e V0.960 IP.BIN
       - name: Generate original audio assets
         run: python3 tools/audio.py
       - name: Package selfboot CDI
@@ -34,15 +44,15 @@ jobs:
             mkdir -p disc
             /opt/toolchains/dc/sh-elf/bin/sh-elf-objcopy -O binary Brasil-GT.elf game.bin
             scramble game.bin disc/1ST_READ.BIN
-            printf "Hardware ID   : SEGA SEGAKATANA\nMaker ID      : SEGA ENTERPRISES\nDevice Info   : 0000 CD-ROM1/1\nArea Symbols  : JUE\nPeripherals   : E000F10\nProduct No    : T0000\nVersion       : V0.950\nRelease Date  : 20270101\nBoot Filename : 1ST_READ.BIN\nSW Maker Name : Momentum Lab\nGame Title    : BRASIL GT\n" > ip.txt
+            printf "Hardware ID   : SEGA SEGAKATANA\nMaker ID      : SEGA ENTERPRISES\nDevice Info   : 0000 CD-ROM1/1\nArea Symbols  : JUE\nPeripherals   : E000F10\nProduct No    : T0000\nVersion       : V0.960\nRelease Date  : 20270101\nBoot Filename : 1ST_READ.BIN\nSW Maker Name : Momentum Lab\nGame Title    : BRASIL GT\n" > ip.txt
             test "$(wc -c < IP.BIN)" -eq 32768
             mkisofs -C 0,11702 -V BRASIL_GT -G IP.BIN -l -o Brasil-GT.iso disc
-            TERM=xterm cdi4dc Brasil-GT.iso Brasil-GT-0.9.5.cdi
-            test -s Brasil-GT-0.9.5.cdi
+            TERM=xterm cdi4dc Brasil-GT.iso Brasil-GT-0.9.6.cdi
+            test -s Brasil-GT-0.9.6.cdi
           '
       - name: Upload bootable image
         uses: actions/upload-artifact@v4
         with:
           name: brasil-gt-cdi
-          path: Brasil-GT-0.9.5.cdi
+          path: Brasil-GT-0.9.6.cdi
           if-no-files-found: error

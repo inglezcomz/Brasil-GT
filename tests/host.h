@@ -44,3 +44,7 @@ typedef struct {int opb_sizes[5];int vertex_buf_size;} pvr_init_params_t;
 #define maple_enum_type(...) NULL
 #define maple_dev_status(...) NULL
 static uint64_t timer_us_gettime64(void){return 0;}
+
+#define PVR_BINSIZE_16 16
+#define snd_sfx_unload(h) ((void)0)
+#define snd_sfx_stop_all() ((void)0)

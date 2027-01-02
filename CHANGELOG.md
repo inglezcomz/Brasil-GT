@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.10 — Carreira, Copa Nordeste e cenários das cidades
+
+- A carreira começa com uma seletiva de seis voltas em Curitiba, de Corsa Wind ou Palio ED. O pódio define o contrato para a temporada de 16 provas.
+- Classificação em duas voltas, com a segunda cronometrada para o grid. Os 11 adversários ocupam os lugares obtidos na sessão.
+- O jornal Giro Motor acompanha a disputa. As entrevistas alteram a moral no box. Ao fim do ano, a equipe avalia a renovação e outros times podem oferecer uma vaga.
+- A Copa Nordeste passa por Recife, Maceió, Salvador e Fortaleza, com 5, 4, 3 e 3 voltas, respectivamente.
+- As 17 pistas recebem apresentações em tempo real, paisagens próprias e arquibancadas com torcedores animados na reta de chegada.
+- A aceleração, o freio, a perda de aderência e o nitro ganharam respostas progressivas. Há vácuo, mudanças de linha dos rivais e reação da câmera às batidas.
+- O jogo simplifica a geometria dos carros distantes, reaproveita ângulos do circuito e carrega um panorama por vez.
+- O perfil `BRGT910.VMS` requer 14 blocos livres e importa os dados compatíveis sem substituir arquivos de versões anteriores.
+
 ## 0.9.9 — Copa Centro-Oeste
 
 - Campo Grande, Cuiabá, Goiânia e Brasília substituem as quatro pistas provisórias da terceira copa. As etapas têm 3, 2, 2 e 2 voltas.

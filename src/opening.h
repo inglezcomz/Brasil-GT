@@ -116,6 +116,7 @@ static void enter_title(uint64_t now){
     }
     if(reel){
         free(reel);reel=NULL;
+        crowd_fx=cues[3];cues[3]=0;
         for(int j=0;j<CUES;j++)if(cues[j]){snd_sfx_unload(cues[j]);cues[j]=0;}
     }
     load_landscape();

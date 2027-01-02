@@ -51,7 +51,7 @@ static int orbit_pause;
 static int braking,hero;
 static int rival_wait[11],rival_shots[11],rival_boost[11];
 static int rival_laps[11], race_ticks=0, fps=0, frames=0, menu=0, muted=0;
-static sfxhnd_t ready_fx,green_fx,hit_fx,boost_fx,skid_fx;
+static sfxhnd_t crowd_fx,ready_fx,green_fx,hit_fx,boost_fx,skid_fx;
 static float travel_heading, rival_lane[11], rival_speed[11];
 static int selected=0, started=0, finished=0, lap=0, nitro=3;
 static float rivals[11], lateral_speed=0, steer=0, camera_height=4;
@@ -372,7 +372,12 @@ static void car(float x,float z,float angle,int model){
         face(p[0],p[1],p[2],p[3],col);
     }
     if(dist<2500)for(int side=-1;side<=1;side+=2){
-        if(hero && started && fabsf(kd.yaw)<.16f && !free_turn && !finished)continue;
+        if(hero&&started&&fabsf(kd.yaw)<.16f&&!free_turn&&!finished){
+            /* Only the dark contact patch of the rear tyre is visible. */
+            float u=side*wheels[model][0],back=wheels[model][1]-.14f;
+            float a[]={u-.089f,0,back},b[]={u+.089f,0,back},c[]={u-.089f,.42f,back},d[]={u+.089f,.42f,back};
+            material=RUBBER;face(a,b,c,d,0xff181928);continue;
+        }
         wheel(side*wheels[model][0],wheels[model][1],model);
         wheel(side*wheels[model][0],wheels[model][2],model);
     }
@@ -425,6 +430,7 @@ static void simulate(cont_state_t *state,uint32_t buttons,uint32_t pressed){
     if(started&&flyover){
         if(pressed&(CONT_A|CONT_START))flyover=0;
         else flyover--;
+        if(flyover==GRID_SHOT)play(crowd_fx,154);
         if(!flyover)play(ready_fx,205);
         return;
     }
@@ -584,7 +590,7 @@ static void simulate(cont_state_t *state,uint32_t buttons,uint32_t pressed){
             }
         }
         revs(velocity,gas,brake,steer,kd.yaw);
-        if(finished)classify();
+        if(finished){classify();if(!qualifying())play(crowd_fx,146);}
         if(finished&&race_mode==CAREER)career_finish();
         if(finished && race_mode==CUP){
             score_round();
@@ -610,7 +616,7 @@ static void simulate(cont_state_t *state,uint32_t buttons,uint32_t pressed){
     cam_heading=angle_wrap(cam_heading+angle_wrap(travel_heading+lead-cam_heading)*(free_turn?.24f:.17f));
 }
 static void draw_course(float view){
-    plant_count=0;panorama(view);
+    plant_count=fan_count=0;panorama(view);
     track_surface();
     for(int i=0;i<TRACK;i++) {
         float dx=tx[i]-cam_x,dz=tz[i]-cam_z;
@@ -730,7 +736,7 @@ int main(int argc,char **argv) {
             }
         }
         pvr_list_finish();
-        if(plant_count|| (started&&race_mode==TRIAL&&!paused)){
+        if(plant_count||fan_count|| (started&&race_mode==TRIAL&&!paused)){
             pvr_list_begin(PVR_LIST_TR_POLY);draw_plants();
             if(started&&race_mode==TRIAL&&!paused)draw_replay();
             pvr_list_finish();

@@ -55,6 +55,22 @@ int main(void){
     assert(tour.season==2&&tour.round==1&&tour.team==team&&!tour.totals[0]);
     assert(!profile.gold&&!profile.titles&&open_tracks()==4);
     for(int i=0;i<16;i++)assert(!profile.records[i]);
+    /* The entire field, including row six, must actually start on the
+       assigned side of the line. A slower timed lap overrides warm-up. */
+    tour.round=0;tour.car=4;
+    for(int k=1;k<=12;k++){
+        tour.screen=GRID;tour.grid=k;tour.qualifying_time=2400;
+        resume_career();press(CONT_A);assert(position()==k&&circuit==-1);
+        int ranks=0;
+        for(int j=0;j<12;j++){
+            int rank=1;
+            for(int m=0;m<12;m++)rank+=distance_on_course(m)>distance_on_course(j);
+            ranks|=1<<(rank-1);
+        }
+        assert(ranks==4095);
+    }
+    playing_qualifier=1;last_ticks=3100;race_ticks=4800;best_ticks=1700;
+    career_finish();assert(tour.grid==12&&tour.qualifying_time==3100&&tour.first_lap==1700);
     memset(&tour,0,sizeof tour);tour.season=1;tour.car=4;tour.strength=0;playing_qualifier=0;
     for(int i=1;i<=4;i++){
         finish_rank=i;career_finish();resume_career();press(CONT_A);

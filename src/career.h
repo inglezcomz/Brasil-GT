@@ -7,7 +7,7 @@ typedef struct {
     uint8_t round, screen, strength, car, team, morale, grid, rank;
     uint8_t winner, wins, poles, answer, before, offer_mask, question, last_model, second, third;
 } Career;
-static const uint8_t calendar[17]={CURITIBA,13,11,6,2,8,14,0,4,9,15,5,1,10,7,12,3};
+static const uint8_t calendar[17]={CURITIBA,13,11,0,4,10,7,9,15,8,2,6,14,5,1,12,3};
 static const char *const drivers[11]={"L. PIRES","ANA LUZ","R. CAMPOS","ISA MOTA","N. LIMA",
     "BIA PRADO","G. LIRA","SOFIA REIS","C. ALVES","LARA LEAL","J. ASSIS"};
 static const char *const teams[]={"SERRA MOTOR","VÉRTICE","PAMPA RACING","MARÉ ALTA","GRALHA AZUL"};

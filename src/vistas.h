@@ -13,6 +13,24 @@ static void sail(float x,float z,float h,int blue){
     float o[]={x-h*.59f,0,z-.24f},p[]={x+h*.51f,0,z-.24f};
     quad(o,p,m,n,0xffc5f4e4);
 }
+static void ferry(float x,float z,float size){
+    float s=size;
+    float a[]={x-s*.4f,.06f,z},b[]={x+s*.4f,.06f,z};
+    float c[]={x-s*.54f,.83f,z},d[]={x+s*.51f,.83f,z};
+    material=PAPER;quad(a,b,c,d,0xffba3527);
+    float left=x-s*.33f;
+    float e[]={left,.8f,z},f[]={x+s*.31f,.8f,z},g[]={left,2.5f,z},h[]={x+s*.27f,2.5f,z};
+    quad(e,f,g,h,0xfffff3d9);
+    for(int k=0;k<6;k++){
+        float u=left+s*.10f*k+.21f;
+        float w[]={u,1.35f,z-.08f},v[]={u+.08f*s,1.35f,z-.08f};
+        float q[]={u,2.15f,z-.08f},r[]={u+.08f*s,2.15f,z-.08f};
+        quad(w,v,q,r,0xff204767);
+    }
+    float i[]={left-.56f,2.49f,z},j[]={x+s*.33f,2.49f,z},m[]={i[0],2.72f,z},n[]={j[0],2.72f,z};
+    quad(i,j,m,n,0xff1e5167);
+    float o[]={x-s*1.2f,0,z-.42f};quad(o,a,b,b,0xffeffff9);
+}
 static void postcard(float time){
     int dry=route==5||route==6||route==8||route==9;
     int beach=route==1||route==3||route==4||route==13||route==14||route==15;
@@ -20,7 +38,7 @@ static void postcard(float time){
     float zoom=1.39f+.16f*time;
     pitch_offset=36;
     camera_height=3.95f-1.1f*time;cam_x=14*sweep-7;cam_z=0;sin_dir=0;cos_dir=1;
-    plant_count=0;skyline(heading,271,zoom);
+    plant_count=fan_count=0;skyline(heading,271,zoom);
     uint32_t water=water_tone[route];
     if(dry){
         band(0,271,640,220,0,.0014f,land_tone[route],0xff594127);
@@ -45,10 +63,16 @@ static void postcard(float time){
             uint32_t hi=light?(route==7||route==15?0xfff3a392:0xffffdb94):j%2?water:deep;
             band(x,y,w,.7f+1.8f*g,-3,.00155f,hi,water);
         }
-        sail(-5+time*3,29,6,0);sail(12-4*time,46,4.9f,1);
+        if(route==12||route==7||route==3||route==0||route==11)
+            ferry(-9+time*16,26,8);
+        else if(route!=CURITIBA&&route!=10)sail(-5+time*3,29,6,0);
+        if(beach&&route!=3)sail(12-4*time,46,4.9f,1);
+        if(route==CURITIBA||route==10||route==2){
+            for(int i=0;i<9;i++)plant_at(i*5-22,26+i%2,4+i%2,7);
+        }
     }
     // Dolly past a foreground bank. Multiple depths give true parallax.
-    float z=beach?13:11;
+    float z=route==CURITIBA?18:beach?13:11;
     float a[]={-39,0,2},b[]={39,0,2},c[]={-39,0,z+2},d[]={39,0,z};
     material=GRASS;
     textured_quad(a,b,c,d,beach?0xffffdf9a:land_tone[route],8,0,3);
@@ -58,7 +82,7 @@ static void postcard(float time){
     }
     int tree=route==16||route==0?4:beach||route==12?0:route==10||route==8?3:1;
     for(int j=0;j<4;j++){
-        float x=(j&1?1:-1)*(8.0f+7*(j/2));
+        float x=(j&1?1:-1)*((route==CURITIBA?10.5f:8.f)+7*(j/2));
         plant_at(x,10+(j%3),9+(j%3),tree);
         plant_at(x*.87f,8,3.55f,7);
     }
@@ -116,6 +140,6 @@ static void show_vista(void){
     if(flyover>GRID_SHOT)postcard((INTRO_SHOT-flyover)/(float)(INTRO_SHOT-GRID_SHOT));
     else fly_camera();
     vista_labels();pvr_list_finish();
-    if(plant_count){pvr_list_begin(PVR_LIST_TR_POLY);draw_plants();pvr_list_finish();}
+    if(plant_count||fan_count){pvr_list_begin(PVR_LIST_TR_POLY);draw_plants();pvr_list_finish();}
     pvr_scene_finish();pitch_offset=0;
 }

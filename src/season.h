@@ -20,10 +20,12 @@ static int ai_seed(int k){
     return k==10?10:pair*2+((k+tour.round+tour.season+pair)%2);
 }
 static int qual_target(int k){
-    static const float pace[]={.927f,.964f,.986f};
-    static const float bend[]={.959f,.938f,.973f,.912f,.981f,.968f,.979f,.965f,
-        .981f,.972f,.974f,.986f,.926f,.991f,.977f,.965f,.949f};
-    float factor=(pace[difficulty]+.00085f*tour.round-.0086f*ai_seed(k));
+    /* Per-layout rolling-lap factors calibrated with normal steering,
+       unboosted. The second lap starts at racing speed. */
+    static const float pace[]={.934f,.974f,.989f};
+    static const float bend[]={.983f,.945f,.976f,.938f,.984f,.971f,.975f,.981f,
+        .980f,.981f,.984f,.986f,.950f,.985f,.975f,.979f,.961f};
+    float factor=(pace[difficulty]+.00065f*tour.round-.0086f*ai_seed(k));
     return (int)ceilf(course_m*60/(58.2f*factor*bend[route]));
 }
 static void grid_slot(int n,float *p,int *count,float *off){
@@ -61,6 +63,8 @@ static void enter_tryout(void){
     tour.strength=difficulty;tour.screen=PREVIEW;tour.car=selected;tour.morale=55;
     resume_career();save_profile();
 }
+static int race_goal(void){return tour.team==0?3:tour.team==1?5:7;}
+static int season_goal(void){return tour.team==0?4:tour.team==1?6:8;}
 static void career_finish(void){
     if(qualifying()){
         tour.first_lap=(uint16_t)fminf(65535,race_ticks-last_ticks);
@@ -75,7 +79,7 @@ static void career_finish(void){
             const unsigned award[]={25,18,15,12,10,8,6,4,2,1,0,0};
             for(int i=0;i<12;i++)tour.totals[finish_order[i]]+=award[i];
             if(finish_rank==1)tour.wins++;
-            int goal=tour.team==0?3:tour.team==1?5:7;
+            int goal=race_goal();
             tour.morale=(int)clamp(tour.morale+(finish_rank<=goal?3:-4),0,100);
         }else if(finish_rank<=3){
             tour.team=finish_rank-1;tour.car=team_car[tour.team];tour.morale=60;
@@ -87,7 +91,7 @@ static void career_finish(void){
 }
 static void marketplace(void){
     int pos=stand_order(0),m=tour.morale,current=tour.team;
-    int target=current==0?4:current==1?6:8;
+    int target=season_goal();
     unsigned mask=0;
     if(m>=48 && (pos<=target || (pos<=target+2&&m>=78)))mask=1u<<current;
     if(pos<=3&&m>=42 && current!=0)mask|=1;

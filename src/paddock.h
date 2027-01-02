@@ -94,7 +94,8 @@ static void paddock(void){
                 }
             }else{
                 snprintf(s,sizeof s,"P%d   /   %d PONTOS",stand_order(0),tour.totals[0]);lettering(332,306,2,s,GOLD);
-                morale_bar(332,350);
+                snprintf(s,sizeof s,"META   P%d NA PROVA   /   P%d NO ANO",race_goal(),season_goal());
+                lettering(332,332,1,s,ICE);morale_bar(332,360);
             }
             footer("A  CLASSIFICAR           B  MENU");
         }
@@ -140,7 +141,8 @@ static void paddock(void){
         lettering(231,145,1,"EQUIPE",ICE);lettering(231,170,3,teams[tour.team],GOLD);
         lettering(231,219,2,names[tour.car],SNOW);morale_bar(231,262);
         center_label(330,2,"CONTRATO DE UMA TEMPORADA",TEAL);
-        center_label(366,1,"16 ETAPAS    /    META DA EQUIPE E MORAL DEFINEM A RENOVAÇÃO",ICE);
+        snprintf(s,sizeof s,"16 ETAPAS    /    META  TOP %d    /    MORAL MÍNIMA  48",season_goal());
+        center_label(366,1,s,ICE);
         footer("A  ESTREAR                  B  MENU");
     }else{
         place_title(320,149,CURITIBA,3);center_label(246,2,"TERMINE ENTRE OS TRÊS PRIMEIROS.",GOLD);

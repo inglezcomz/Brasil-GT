@@ -1,7 +1,7 @@
 /* The opening and the scenery never coexist in main memory. Attract mode
    switches tracks without seeking the CD. Only one panorama is in VRAM. */
-static pvr_ptr_t panels_tex[2],foliage_tex;
-static pvr_poly_hdr_t panels_hdr[2],foliage_hdr;
+static pvr_ptr_t panels_tex[2],foliage_tex,fan_tex;
+static pvr_poly_hdr_t panels_hdr[2],foliage_hdr,fan_hdr;
 static uint16_t *packet[LAYOUTS];
 static uint32_t packet_size[LAYOUTS];
 static int resident=-1;
@@ -52,6 +52,13 @@ static void load_landscape(void){
                              128,128,pencil_textures[STANDS],PVR_FILTER_BILINEAR);
             ctx.gen.culling=PVR_CULLING_NONE;ctx.txr.env=PVR_TXRENV_MODULATE;
             pvr_poly_compile(&pencil_headers[STANDS],&ctx);
+        }
+        if(fread(buf,1,65536,fp)==65536 && (fan_tex=pvr_mem_malloc(65536))){
+            pvr_txr_load(buf,fan_tex,65536);
+            pvr_poly_cxt_txr(&ctx,PVR_LIST_TR_POLY,PVR_TXRFMT_ARGB4444|PVR_TXRFMT_NONTWIDDLED,
+                             256,128,fan_tex,PVR_FILTER_BILINEAR);
+            ctx.gen.culling=PVR_CULLING_NONE;ctx.txr.env=PVR_TXRENV_MODULATE;
+            pvr_poly_compile(&fan_hdr,&ctx);
         }
         free(buf);
     }
@@ -104,6 +111,37 @@ static void panorama(float view){
     band(0,y-.5f,640,430,0,.0010f,land_tone[route],0xff37483e);
 }
 typedef struct {float x,y,size,z;int tile;unsigned tint;} Plant;
+static Plant fans[208];
+static int fan_count;
+static void front_rows(int i,int side,float begin,float end,float offset){
+    if(!fan_tex)return;
+    float span=span_m[i]*(end-begin);
+    int n=(int)ceilf(span/.88f),j=(i+1)%TRACK;
+    for(int row=0;row<2;row++)for(int k=0;k<n&&fan_count<208;k++){
+        float t=begin+(end-begin)*(k+.25f+row*.5f)/n;
+        float along=side*(offset-.57f+row*1.26f);
+        float dx=tx[i]+(tx[j]-tx[i])*t+along*(nx[i]+(nx[j]-nx[i])*t)-cam_x;
+        float dz=tz[i]+(tz[j]-tz[i])*t+along*(nz[i]+(nz[j]-nz[i])*t)-cam_z;
+        float depth=dx*sin_dir+dz*cos_dir;
+        if(depth<3||depth>37)continue;
+        float f=405/depth;
+        float x=320+(dx*cos_dir-dz*sin_dir)*f,y=235+pitch_offset+(camera_height-1.60f-row*.96f)*f;
+        if(x< -40||x>680)continue;
+        int role=(k*29+i*13+row*11+3*(k/5))%8;
+        int cheer=((ui_ticks/8+k+i*n+row*2)%23)<8;
+        fans[fan_count++]=(Plant){x-.53f*f,y-2.0f*f,2.12f*f,1/depth,role+8*cheer,0xffffffff};
+    }
+}
+static void draw_fans(void){
+    if(!fan_count||!fan_tex)return;
+    pvr_prim(&fan_hdr,sizeof(header));
+    for(int j=0;j<fan_count;j++){
+        Plant *p=fans+j;
+        float u=.125f*(p->tile%8),w=.5f*(p->tile/8),x=p->x,y=p->y,a=p->size;
+        tv(x,y,p->z,u,w,p->tint,0);tv(x+a*.5f,y,p->z,u+.125f,w,p->tint,0);
+        tv(x,y+a,p->z,u,w+.5f,p->tint,0);tv(x+a*.5f,y+a,p->z,u+.125f,w+.5f,p->tint,1);
+    }
+}
 static Plant plants[112];
 static int plant_count;
 static void plant_at(float x,float z,float height,int tile){
@@ -119,6 +157,7 @@ static void plant_at(float x,float z,float height,int tile){
 /* Queue foliage in the same translucent list as the ghost. The depth
    buffer clips it behind cars, gates, railings and the opaque UI. */
 static void draw_plants(void){
+    draw_fans();
     if(!plant_count||!foliage_tex)return;
     pvr_prim(&foliage_hdr,sizeof(header));
     for(int j=0;j<plant_count;j++){

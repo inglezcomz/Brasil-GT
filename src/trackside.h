@@ -16,10 +16,12 @@ static void terrace(int i,int side,float begin,float end,float lo,float hi,float
 static void tribune(int i,int side,float begin,float end){
     float l=10.1f*road_scale+.88f,r=l+6.4f;
     uint32_t trim=side<0?0xff02a99e:0xffec4936;
+    front_rows(i,side,begin,end,l);
     material=CONCRETE;
     terrace(i,side,begin,end,0,1.65f,l,l,0xff364862);
     material=STANDS;terrace(i,side,begin,end,1.64f,6.6f,l,r,0xffffffff);
     material=METAL;
+    terrace(i,side,begin,end,1.97f,2.07f,l-.89f,l-.89f,0xffd1deeb);
     terrace(i,side,begin,end,1.39f,1.69f,l-.04f,l-.04f,trim);
     terrace(i,side,begin,end,0,7.96f,r,r,0xff1e3648);
     terrace(i,side,begin,end,7.53f,8.0f,l-.32f,r+.3f,0xffabbace);
@@ -96,7 +98,7 @@ static void scenery(int i){
         }
         if(!clear_side[i][right])continue;
         int n=(i*151+right*47+route*23)%337;
-        int tile[]={4,1,1,0,0,1,5,1,3,1,2,1,0,6,0,6,4};
+        static const uint8_t tile[]={4,1,1,0,0,1,5,1,3,1,2,1,0,6,0,6,4};
         float x=sign*(13.6f+(n%5));
         if(fabsf(heading_step[i])>.225f&&sign*heading_step[i]<0)chevron(sign*(road_scale*10.1f+.98f),-sign);
         if(route==9&&n%3==1){
@@ -119,6 +121,14 @@ static void scenery(int i){
         block(10.1f,10.5f,0,6,-.4f,.4f,0xffa9b0b6);
         block(-10.5f,10.5f,5,6,-.5f,.5f,0xff183e60);
         block(-10.5f,10.5f,5,5.08f,-.53f,.53f,0xffffb522);
+        for(int sign=-1;sign<=1;sign+=2){
+            for(int j=0;j<10;j++){
+                float x=sign*(2.4f+j*.48f),y=j%2?5.11f:5.55f;
+                float a[]={x,y,-.531f},b[]={x+sign*.48f,y,-.531f};
+                float c[]={x,y+.44f,-.531f},d[]={x+sign*.48f,y+.44f,-.531f};
+                scenery_face(a,b,c,d,0xfffcf2d5);
+            }
+        }
         for(int j=-2;j<=2;j++){
             float x=j*.82f;
             block(x-.25f,x+.25f,5.24f,5.79f,-.55f,.55f,0xff132437);

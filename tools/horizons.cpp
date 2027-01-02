@@ -480,6 +480,38 @@ void atlas(FILE *f){
         for(int y=0;y<64;y++)for(int x=0;x<128;x++)push(pic,canvas[y][x]);
     }
     fwrite(pic.data(),2,pic.size(),f);
+    // Fans in the front rows. A turn of the head and two arm positions.
+    fill_n(&canvas[0][0],W*H,0);
+    for(int j=0;j<8;j++)for(int k=0;k<2;k++){
+        int x=j*32+16,y=64*k+9;
+        C cloth=shirts[j],shade=mix(cloth,0x112639,.48),person=skin[(j*5+2)%4];
+        C hair=j==2?0x7e3419:0x221b2c;
+        // Arm silhouettes, always leaving a transparent border between poses.
+        for(int s:{-1,1}){
+            int u=x+s*10,h=k?y+4:y+30;
+            line(x+s*6-2,y+15,u-2,h,shade,4);
+            line(u-1,h,x+s*12-1,k?y-6:y+22,person,3);
+            oval(x+12*s,k?y-5:y+22,2,2,person);
+            line(x+s*3-2,y+13,u-2,k?y+9:y+21,cloth,5);
+        }
+        int b=k?-2:1;
+        box(x-7,y+13+b,15,22,shade);box(x-6,y+12+b,12,20,cloth);
+        box(x-5,y+14+b,2,13,mix(cloth,light,.5));box(x-3,y+7+b,6,7,person);
+        oval(x,y+6+b,5,6,hair);oval(x,y+7+b,4,5,person);
+        box(x-4,y+1+b,9,3,hair);box(x-2,y+6+b,1,1,hair);box(x+2,y+6+b,1,1,hair);
+        box(x-1,y+9+b,3,1,k?light:hair);
+        if(j%2){box(x-5,y+b,10,4,cloth);box(x-7,y+3+b,12,1,shade);}
+        box(x-7,y+34+b,15,7,0x183555);
+        for(int s:{-1,1}){
+            box(x+s*5-3,y+37+b,6,13,0x243c5b);
+            box(x+s*5-3,y+49+b,7,3,0xf7f2da);
+        }
+    }
+    for(int y=0;y<128;y++)for(int x=0;x<256;x++){
+        C c=canvas[y][x];
+        Word out=!c?0:0xf000|((c>>12)&0xf00)|((c>>8)&0xf0)|((c>>4)&15);
+        fwrite(&out,2,1,f);
+    }
 }
 int main(int argc,char**argv){
     if(argc<2)return 1;

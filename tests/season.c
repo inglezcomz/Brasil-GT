@@ -250,6 +250,9 @@ int main(void){
         }
         press(CONT_START);press(CONT_B);assert(menu==CIRCUITS&&!started);
     }
+    assert(traction(40,58,0,1,11,0,0,1.f/60)<traction(40,58,0,0,11,0,0,1.f/60));
+    assert(traction(40,58,0,0,11,0,0,1.f/60)<40);
+    assert(traction(40,58,1,0,11,0,0,1.f/60)<traction(40,70,1,0,11,1,0,1.f/60));
     /* A held accelerator with a centred stick must run wide. */
     single_route=4;race_mode=GP;selected=1;begin_race();
     for(int t=0;t<60*30 && fabsf(sideways)<7.8f;t++)simulate(NULL,CONT_DPAD_UP,0);

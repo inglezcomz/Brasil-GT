@@ -99,7 +99,7 @@ static void results(int rank){
         if(!id || isboss)band(19,y,4,23,0,.85f,FIRE,FIRE);
         snprintf(s,sizeof s,"%02d",i+1);
         lettering(29,y+5,2,s,id?ICE:INK);
-        const char *name=id?names[rival_model(id-1)]:profile.driver.name;
+        const char *name=race_mode==CAREER?pilot_name(id):id?names[rival_model(id-1)]:profile.driver.name;
         int small=width_chars(name)>11;
         lettering(63,y+(small?8:5),small?1:2,name,!id?INK:isboss?GOLD:SNOW);
     }
@@ -134,6 +134,6 @@ static void results(int rank){
         place_title(112,376,route+1,2);
     }
     pane(19,424,187,38,INK);
-    mid(112,430,1,series&&!final_round()?"START   PRÓXIMA ETAPA":"START    VOLTAR",GOLD);
+    mid(112,430,1,race_mode==CAREER?"A   LER JORNAL":series&&!final_round()?"START   PRÓXIMA ETAPA":"START    VOLTAR",GOLD);
     mid(112,447,1,series&&!final_round()?"B   ABANDONAR A COPA":save_note,ICE);
 }

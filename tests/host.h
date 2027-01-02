@@ -12,6 +12,7 @@
 #define PVR_TXRENV_MODULATE 0
 #define PVR_BINSIZE_32 32
 #define pvr_mem_malloc malloc
+#define pvr_mem_free free
 #define pvr_txr_load(a,b,n) memcpy(b,a,n)
 #define pvr_poly_cxt_col(c,...) (c)->ptr=NULL
 #define pvr_poly_cxt_txr(c,l,f,w,h,p,b) (c)->ptr=p

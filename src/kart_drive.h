@@ -8,8 +8,10 @@ static float steering_rate(float speed,float grip,int brake){
 }
 static void kc_drive(KartDrive *s,float dir,int brake,float speed,float half,float bend,float grip,float dt){
     float dirt=kc_shoulder(s->x);
-    s->turn+=(dir-s->turn)*(1-expf(-dt*16));
-    float wheel=s->turn*steering_rate(speed,grip,brake)*(1-.11f*dirt);
+    float scrub=clamp((speed-44)*.013f,0,.27f)*fabsf(s->turn);
+    float response=brake?17.f:15.5f-scrub*8;
+    s->turn+=(dir-s->turn)*(dt*response)/(1+.5f*dt*response);
+    float wheel=s->turn*steering_rate(speed,grip,brake)*(1-.14f*dirt-scrub*.37f);
     /* The road turns away underneath the car. Damping keeps digital
        steering manageable. Lateral travel comes from the residual angle. */
     float damping=3.15f-.47f*dirt;

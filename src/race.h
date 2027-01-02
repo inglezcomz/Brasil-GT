@@ -2,6 +2,8 @@
    green light and the finish stripe. 60 simulation ticks per second. */
 enum { RED, GREEN, LIGHT_STEP=32, PRE_GRID=5*LIGHT_STEP };
 enum { BOOST_CALL, PASS_CALL, BOSS_CALL, PEER_CALL };
+enum { GRID_SHOT=138, INTRO_SHOT=378 };
+static int flyover;
 static int start_ticks,finish_rank,finish_order[12];
 static int cue_kind,cue_ttl,cue_rest,cue_no,pass_armed,queued_cue;
 static const char *callout;

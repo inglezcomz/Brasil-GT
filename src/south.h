@@ -38,14 +38,30 @@ static const Point2 floripa[]={
 };
 #include "southeast.h"
 #include "central.h"
+#include "northeast.h"
+/* Short career qualifier. Follow the START arrow; omit the grey pit lane. */
+static const Point2 curitiba[]={
+ {1342,585},{1131,667},{922,748},{692,838},{484,918},{397,950},
+ {370,943},{352,923},{337,890},{319,880},{268,866},{238,849},{230,817},
+ {241,770},{265,724},{300,692},{454,603},{673,466},{895,333},{989,278},
+ {1036,258},{1074,265},{1107,282},{1130,323},{1136,360},{1125,403},
+ {1077,474},{1018,535},{957,566},{910,571},{700,559},{637,575},
+ {553,619},{535,646},{540,673},{558,694},{637,717},{706,724},
+ {757,713},{927,643},{1092,572},{1140,544},{1171,510},{1190,462},
+ {1211,330},{1228,276},{1262,230},{1318,200},{1387,183},{1643,154},
+ {1713,147},{1766,151},{1806,169},{1846,210},{1861,266},{1852,325},
+ {1819,381},{1762,421},{1568,496}
+};
 static const Point2 *const mapped_line[]={porto,penha,londrina,floripa,
     jacarepagua,lima_duarte,mogi_guacu,interlagos,
-    campo_grande,cuiaba,goiania,brasilia};
+    campo_grande,cuiaba,goiania,brasilia,
+    recife,maceio,salvador,fortaleza,curitiba};
 #define PTS(a) (sizeof(a)/sizeof(*a))
 static const int mapped_n[]={PTS(porto),PTS(penha),PTS(londrina),PTS(floripa),
     PTS(jacarepagua),PTS(lima_duarte),PTS(mogi_guacu),PTS(interlagos),
-    PTS(campo_grande),PTS(cuiaba),PTS(goiania),PTS(brasilia)};
-static const int mapped_metres[]={3000,1250,3145,905,5000,3200,3500,4310,3430,4450,3820,5476};
+    PTS(campo_grande),PTS(cuiaba),PTS(goiania),PTS(brasilia),
+    PTS(recife),PTS(maceio),PTS(salvador),PTS(fortaleza),PTS(curitiba)};
+static const int mapped_metres[]={3000,1250,3145,905,5000,3200,3500,4310,3430,4450,3820,5476,1650,2580,3425,2830,1750};
 static void build_mapped(int index){
     const Point2 *p=mapped_line[index];
     int n=mapped_n[index],m=n*12;
@@ -68,7 +84,7 @@ static void build_mapped(int index){
         tz[i]=p[0].y-path[j-1][1]-(path[j][1]-path[j-1][1])*part;
     }
     float dist=0;
-    for(int i=0;i<TRACK;i++)dist+=segment_length(i);
+    for(int i=0;i<TRACK;i++)dist+=measure_segment(i);
     for(int i=0;i<TRACK;i++){
         tx[i]*=mapped_metres[index]/dist;tz[i]*=mapped_metres[index]/dist;
     }

@@ -110,10 +110,15 @@ static void draw_movie(int f){
 static void enter_title(uint64_t now){
     screen=ATTRACT;screen_start=now;title_sector=-1;lift=0;
     snd_sfx_stop_all();
+    pvr_wait_ready();
+    for(int i=0;i<2;i++)if(cinema_tex[i]){
+        pvr_mem_free(cinema_tex[i]);cinema_tex[i]=NULL;
+    }
     if(reel){
         free(reel);reel=NULL;
         for(int j=0;j<CUES;j++)if(cues[j]){snd_sfx_unload(cues[j]);cues[j]=0;}
     }
+    load_landscape();
 }
 static void title_input(uint64_t now,uint32_t pressed){
     if(pressed&CONT_X){muted=!muted;if(muted)snd_sfx_stop_all();}
@@ -168,7 +173,10 @@ static void front_list(int f){
         lettering(159,98,6,"BRASIL GT",GOLD);
     }
     pvr_list_finish();
-    if(!logo_tex || (screen==FILM&&f<LOGO_IN))return;
+    if(!logo_tex || (screen==FILM&&f<LOGO_IN)){
+        if(screen==ATTRACT&&plant_count){pvr_list_begin(PVR_LIST_TR_POLY);draw_plants();pvr_list_finish();}
+        return;
+    }
     float u=screen==FILM?(f-LOGO_IN)/24.f:2;
     float move=dissolve((u-1.12f)/.63f);
     float w=555+285*(1-dissolve(u/.21f))-65*move;
@@ -176,6 +184,7 @@ static void front_list(int f){
     float l=320-w*.5f,r=320+w*.5f;
     uint32_t col=0xffffffu+((uint32_t)(255*dissolve(u/.14f))<<24);
     pvr_list_begin(PVR_LIST_TR_POLY);
+    if(screen==ATTRACT)draw_plants();
     pvr_prim(&logo_header,sizeof(header));
     tv(l,top,1.1f,.001f,.004f,col,0);tv(r,top,1.1f,.999f,.004f,col,0);
     tv(l,top+h,1.1f,.001f,.996f,col,0);tv(r,top+h,1.1f,.999f,.996f,col,1);
@@ -187,10 +196,13 @@ static void opening(uint64_t now,float step){
     if(screen==FILM && cue_at(f)!=last_shot){
         last_shot=cue_at(f);play(cues[last_shot],250);
     }
-    pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
+    pvr_wait_ready();
+    float eye=0;
+    if(screen==ATTRACT){eye=drive_demo(elapsed*.000001f,step);select_panorama();}
+    pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
     pvr_prim(&header,sizeof(header));active_header=-1;
     if(screen==FILM)draw_movie(f);
-    else draw_course(drive_demo(elapsed*.000001f,step));
+    else draw_course(eye);
     front_list(f);
     pvr_scene_finish();
 }

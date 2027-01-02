@@ -64,6 +64,14 @@ static void track_surface(void){
         if(!visible_sector(i,555.f))continue;
         pavement(i,3,asphalt);
         if(!visible_sector(i,345.f))continue;
+        if(visible_sector(i,175))for(int s=0;s<2;s++){
+            int j=(i+1)%TRACK,e=s?7:0;
+            float w=s?14.4f:-14.4f;
+            float a[]={tx[i]+nx[i]*w,-.025f,tz[i]+nz[i]*w};
+            float b[]={tx[j]+nx[j]*w,-.025f,tz[j]+nz[j]*w};
+            material=GRASS;
+            textured_quad(ribbon[i][e],a,ribbon[j][e],b,land_tone[route],1,0,span_m[i]/6);
+        }
         uint32_t kerb=(i&1)?0xffeeeada:0xffe84636;
         for(int n=0;n<2;n++){
             pavement(i,n?6:0,0xff73777a);

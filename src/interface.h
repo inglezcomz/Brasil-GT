@@ -132,6 +132,7 @@ static void main_page(void){
         lettering(263,y+15,2,options[j],sel?INK:mode_ready(j)?SNOW:ICE);
         if(!mode_ready(j))lettering(538,y+18,1,"EM BREVE",sel?INK:GOLD);
         else{
+            if(j==0)strcpy(s,tour.screen?"CONTINUAR":"SELETIVA");
             if(j==1)snprintf(s,sizeof s,"%d/4 COPAS",open_tracks()/4);
             if(j==2)snprintf(s,sizeof s,"%02d PISTAS",open_tracks());
             if(j==3)strcpy(s,"SEM LIMITE");
@@ -218,10 +219,12 @@ static void course_page(void){
     else if(open_tracks()>4)footer("ESQ DIR  REGIÃO     CIMA BAIXO  PISTA    A  IR");
     else footer("CIMA BAIXO  PISTA     START  CORRER     B  VOLTAR");
 }
+#include "paddock.h"
 static void front_frame(void){
     pvr_wait_ready();pvr_scene_begin();pvr_list_begin(PVR_LIST_OP_POLY);
     pvr_prim(&header,sizeof header);active_header=-1;
-    if(menu==LICENCE)licence_page();
+    if(menu==PADDOCK)paddock();
+    else if(menu==LICENCE)licence_page();
     else if(menu==LETTERS)keyboard_page();
     else if(menu==MAIN_MENU)main_page();
     else if(menu==LEVELS)difficulty_page();
@@ -234,7 +237,7 @@ static void showroom(void){
     band(379,21,8,68,-18,.85f,GOLD,FIRE);
     band(392,21,225,68,-18,.84f,NIGHT,TILE);
     lettering(42,33,3,"GARAGEM",MILK);
-    lettering(41,68,1,"BRASIL GT   /   1999 EDITION   /   0.9.9",TEAL);
+    lettering(41,68,1,"BRASIL GT   /   1999 EDITION   /   0.9.10",TEAL);
     portrait(profile.driver.face,307,28,53,1);
     lettering(409,37,2,modes[race_mode],SNOW);
     lettering(406,65,2,levels[difficulty],GOLD);
@@ -242,8 +245,9 @@ static void showroom(void){
     band(27,373,598,3,-1,.85f,GOLD,FIRE);
     lettering(33,389,width_chars(names[selected])>10?2:3,names[selected],SNOW);
     lettering(33,415,1,series[selected],GOLD);
-    snprintf(s,sizeof s,"%02d/10",slot+1);lettering(167,415,1,s,ICE);
+    if(race_mode==CAREER)snprintf(s,sizeof s,"%02d/02",slot-1);else snprintf(s,sizeof s,"%02d/10",slot+1);lettering(167,415,1,s,ICE);
     for(int i=0;i<CARS;i++){
+        if(race_mode==CAREER&&i!=2&&i!=3)continue;
         int id=garage[i],x=31+i*17+(i>=4?5:0)+(i>=8?5:0);
         uint32_t col=available(id)||id==selected?palette[id]:0xff52657a;
         band(x,434,13,id==selected?12:7,-3,.88f,col,col);
@@ -257,7 +261,7 @@ static void showroom(void){
             band(302,394+i*20,84,8,-3,.87f,0xff425672,0xff425672);
             band(302,394+i*20,84*stats[i],8,-3,.89f,GOLD,FIRE);
         }
-        lettering(407,390,2,race_mode==CUP?"A  VER COPAS":"A  VER PISTAS",GOLD);
+        lettering(407,390,2,race_mode==CAREER?"A  CURITIBA":race_mode==CUP?"A  VER COPAS":"A  VER PISTAS",GOLD);
         lettering(407,416,1,"ESQ / DIR   TROCAR CARRO",SNOW);
         lettering(407,431,1,"ANALÓGICO GIRA   L ELEVA",ICE);
         lettering(407,445,1,"B   VOLTAR",ICE);
@@ -278,7 +282,10 @@ static void cockpit(int rank){
     int ghost=race_mode==TRIAL;
     band(17,16,166,49,-10,.83f,NIGHT,TILE);
     band(17,16,5,49,-10,.85f,GOLD,FIRE);
-    if(ghost){
+    if(qualifying()){
+        snprintf(s,sizeof s,"VOLTA  %d/2",lap+1);lettering(29,25,2,s,SNOW);
+        lettering(29,49,1,lap?"VOLTA VÁLIDA":"AQUECIMENTO",GOLD);
+    }else if(ghost){
         snprintf(s,sizeof s,"VOLTA %d",lap+1);lettering(29,25,2,s,SNOW);
         format_time(t,sizeof t,gold_ticks);snprintf(s,sizeof s,"OURO  %s",t);
         lettering(29,49,1,s,GOLD);
@@ -289,14 +296,16 @@ static void cockpit(int rank){
         lettering(85,41,2,s,MILK);lettering(126,44,1,"VOLTA",MILK);
     }
     band(464,16,161,49,-10,.83f,NIGHT,TILE);
-    format_time(t,sizeof t,ghost?race_ticks-split_start:race_ticks);
+    format_time(t,sizeof t,(ghost||qualifying())?race_ticks-split_start:race_ticks);
     lettering(479,24,2,t,MILK);
-    if(best_ticks){
+    if(qualifying()){
+        strcpy(s,lap?"VALE PARA O GRID":"VOLTA DE SAÍDA");
+    }else if(best_ticks){
         format_time(t,sizeof t,best_ticks);snprintf(s,sizeof s,"MELHOR %s",t);
     }else strcpy(s,ghost?"VOLTA ATUAL":levels[difficulty]);
     lettering(477,48,1,s,GOLD);
     band(199,16,247,49,-10,.83f,NIGHT,TILE);
-    if(last_ticks&&race_ticks-split_start<200){
+    if(!qualifying()&&last_ticks&&race_ticks-split_start<200){
         format_time(t,sizeof t,last_ticks);
         center_label(24,2,t,last_ticks==best_ticks?TEAL:SNOW);
         if(ghost)snprintf(s,sizeof s,"%s   /   %s",new_best?"NOVO RECORDE":"ÚLTIMA VOLTA",awards[medal]);
@@ -315,7 +324,15 @@ static void cockpit(int rank){
     snprintf(s,sizeof s,"%d",motor.gear);lettering(579,413,2,s,TEAL);
     lettering(572,434,1,"KM/H",GOLD);
     band(15,411,170,53,-10,.83f,NIGHT,TILE);
-    if(!ghost){
+    if(qualifying()){
+        lettering(26,420,1,"TEMPO DE POLE",TEAL);
+        format_time(t,sizeof t,qual_target(ai_seed(0)));
+        lettering(25,439,2,t,MILK);
+    }else if(!ghost){
+        if(draft>.20f){
+            band(17,388,105,18,-5,.87f,INK,INK);lettering(24,394,1,"VÁCUO",TEAL);
+            band(60,394,52*draft,6,-2,.90f,TEAL,ICE);
+        }
         lettering(24,421,1,"NITRO",MILK);
         int total=bottles[selected],w=84/total;
         for(int i=0;i<total;i++)band(65+i*w,419,w-3,10,-3,.88f,

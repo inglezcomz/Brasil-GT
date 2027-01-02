@@ -1,13 +1,16 @@
 /* Keep old VMU files byte-for-byte. The 0.9.7 payload is an exact
    prefix of the current structure and has no past_gold field. */
 #include <stddef.h>
+#define V99_SIZE offsetof(Profile,career)
+_Static_assert(V99_SIZE==6280,"Unexpected legacy profile size");
 #define V97_SIZE offsetof(Profile,past_gold)
 _Static_assert(V97_SIZE==6276,"Unexpected 0.9.7 save layout");
 _Static_assert(sizeof(Profile)+640<=14*512,"VMU allocation exceeded");
 static int saved_this_frame;
 static int valid_profile(const Profile *p){
     const Driver *d=&p->driver;
-    if(p->format!=PROFILE_ID||p->past_gold>12||p->titles>=16||p->starters>=16||p->gold>=65536||
+    if(!valid_career(&p->career))return 0;
+    if(p->format!=PROFILE_ID||p->past_gold>16||p->titles>=16||p->starters>=16||p->gold>=65536||
        d->face>7||d->age<1||d->age>99||d->nation>=NATIONS||!d->name[0]||d->name[12])return 0;
     for(int i=0;i<CUPS;i++)if(p->podium[i]>3)return 0;
     for(int i=0;i<ROUTES;i++)if(p->ghosts[i].valid&&p->ghosts[i].car>=CARS)return 0;
@@ -17,38 +20,40 @@ static void migrate_profile(const Legacy *l, Profile *p){
     memset(p,0,sizeof *p);
     p->format=PROFILE_ID;p->titles=l->titles;p->starters=l->starters;p->gold=l->gold;
     for(int i=0;i<CUPS;i++)if(l->titles&(1u<<i))p->podium[i]=3;
-    p->past_gold=count_bits(l->gold&4095u);p->gold&=~4095u;
-    for(int i=12;i<ROUTES;i++)p->records[i]=l->records[i];
+    p->past_gold=count_bits(l->gold);p->gold=0;
+}
+/* Retire only the times and racing lines of replaced circuits.
+   The earned gold still counts toward the car unlock. */
+static int retire_layouts(Profile *p,int first){
+    unsigned keep=(1u<<first)-1;
+    if(p->gold>=65536)return 0;
+    memset(&p->career,0,sizeof p->career);
+    p->format=PROFILE_ID;
+    p->past_gold+=count_bits(p->gold&~keep);
+    p->gold&=keep;
+    for(int r=first;r<ROUTES;r++){
+        p->records[r]=0;
+        memset(&p->ghosts[r],0,sizeof(Ghost));
+    }
+    return valid_profile(p);
 }
 static int import_97(Profile *p){
     if(p->format!=PREVIOUS_ID)return 0;
-    p->format=PROFILE_ID;
-    p->past_gold=count_bits(p->gold&0xff0u);
-    p->gold&=~0xff0u;
-    for(int r=4;r<12;r++){
-        p->records[r]=0;
-        memset(&p->ghosts[r],0,sizeof(Ghost));
-    }
-    return valid_profile(p);
+    p->past_gold=0;
+    return retire_layouts(p,4);
 }
-/* The four provisional courses at indices 8..11 have been replaced.
-   Keep the driver's rewards, but never replay old coordinates on a new track. */
 static int import_98(Profile *p){
-    if(p->format!=V98_ID||p->past_gold>8)return 0;
-    p->format=PROFILE_ID;
-    p->past_gold+=count_bits(p->gold&0xf00u);
-    p->gold&=~0xf00u;
-    for(int r=8;r<12;r++){
-        p->records[r]=0;
-        memset(&p->ghosts[r],0,sizeof(Ghost));
-    }
-    return valid_profile(p);
+    return p->format==V98_ID&&p->past_gold<=8&&retire_layouts(p,8);
+}
+static int import_99(Profile *p){
+    return p->format==V99_ID&&p->past_gold<=12&&retire_layouts(p,12);
 }
 #include <stdlib.h>
 #ifndef BRASIL_GT_HOST
 #include <dc/vmu_pkg.h>
 #include <dc/vmufs.h>
-#define SAVE_NAME "BRGT99.VMS"
+#define SAVE_NAME "BRGT910.VMS"
+#define V99_NAME "BRGT99.VMS"
 #define V98_NAME "BRGT98.VMS"
 #define PREVIOUS_NAME "BRGT97.VMS"
 #define OLD_NAME "BRGT1999.VMS"
@@ -107,7 +112,14 @@ static void load_profile(void){
     int ok=read_profile(vmu,&check);
     if(ok==1)profile=check;
     if(!ok){
-        int prior=read_file(vmu,V98_NAME,&check,sizeof check);
+        int prior=read_file(vmu,V99_NAME,&check,V99_SIZE);
+        if(prior){
+            if(prior<0 || !import_99(&check)){save_note="VMU   /   ERRO DE LEITURA";return;}
+            profile=check;
+            save_profile();saved_this_frame=0;
+            return;
+        }
+        prior=read_file(vmu,V98_NAME,&check,V99_SIZE);
         if(prior){
             if(prior<0 || !import_98(&check)){save_note="VMU   /   ERRO DE LEITURA";return;}
             profile=check;

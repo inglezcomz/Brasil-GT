@@ -63,9 +63,9 @@ static void award_fixture(int id,int finish){
     }
 }
 static void check_rules(void){
-    static const int expected[]={3,5,3,6,2,3,3,2,3,2,2,2};
+    static const int expected[]={3,5,3,6,2,3,3,2,3,2,2,2,5,4,3,3};
     static const int charges[]={2,5,3,4};
-    static const int metres[]={3000,1250,3145,905,5000,3200,3500,4310,3430,4450,3820,5476};
+    static const int metres[]={3000,1250,3145,905,5000,3200,3500,4310,3430,4450,3820,5476,1650,2580,3425,2830};
     assert(laps_for(3500)==3&&laps_for(3501)==2&&laps_for(5250)==2);
     assert(laps_for(5251)==2&&laps_for(5476)==2&&laps_for(10500)==2);
     assert(!laps_for(0)&&!laps_for(-100));
@@ -76,7 +76,7 @@ static void check_rules(void){
     for(int i=0;i<ROUTES;i++){
         route=i;init_track();
         assert(track_laps()>=2 && (course_m*track_laps()<=MAX_RACE_M||i==11));
-        if(i<12){
+        {
             assert(track_laps()==expected[i] && mapped_n[i]<=96 && course_m==metres[i]);
             float length=0;
             for(int j=0;j<TRACK;j++)length+=segment_length(j);
@@ -110,10 +110,14 @@ static void check_rules(void){
         if(i)assert(top_speed[0]>top_speed[selected] && top_speed[selected]>.97f*top_speed[0]);
     }
     selected=0;begin_race();
-    assert(light_state()==RED && !camera);
+    assert(flyover==INTRO_SHOT);
+    for(int i=0;i<119;i++)simulate(NULL,CONT_DPAD_UP,0);
+    assert(flyover==INTRO_SHOT-119 && !progress && !race_ticks && start_ticks==PRE_GRID);
+    press(CONT_START);
+    assert(!flyover && light_state()==RED && !camera);
     press(CONT_Y);assert(camera==1);press(CONT_Y);assert(camera==2);press(CONT_Y);assert(!camera);
     press(CONT_START);int left=start_ticks;
-    press(CONT_A);assert(!paused && start_ticks==PRE_GRID && start_ticks>left);
+    press(CONT_A);assert(flyover==INTRO_SHOT);press(CONT_A);assert(!paused && start_ticks==PRE_GRID && start_ticks>left);
     press(CONT_START);press(0);assert(paused&&start_ticks==PRE_GRID);
     press(CONT_START);assert(!paused);
     float gap=rivals[0];
@@ -174,9 +178,16 @@ int main(void){
     migrated.records[8]=2300;migrated.ghosts[8].valid=1;
     migrated.records[12]=2100;migrated.ghosts[12].valid=1;
     assert(import_98(&migrated)&&!import_98(&migrated));
-    assert(!migrated.records[8]&&!migrated.ghosts[8].valid&&migrated.past_gold==8);
-    assert(migrated.gold==0xa011&&migrated.records[4]==2000&&migrated.ghosts[4].valid);
-    assert(migrated.podium[0]==3&&migrated.records[12]==2100&&migrated.ghosts[12].valid);
+    assert(!migrated.records[8]&&!migrated.ghosts[8].valid&&migrated.past_gold==10);
+    assert(migrated.gold==0x11&&migrated.records[4]==2000&&migrated.ghosts[4].valid);
+    assert(migrated.podium[0]==3&&!migrated.records[12]&&!migrated.ghosts[12].valid);
+    migrated.format=V99_ID;migrated.gold=0xb811;migrated.past_gold=7;
+    migrated.records[11]=3550;migrated.ghosts[11].valid=1;
+    migrated.records[15]=2150;migrated.ghosts[15].valid=1;
+    assert(import_99(&migrated)&&!import_99(&migrated));
+    assert(migrated.gold==0x811&&migrated.past_gold==10);
+    assert(migrated.records[11]==3550&&migrated.ghosts[11].valid);
+    assert(!migrated.records[15]&&!migrated.ghosts[15].valid);
     reset_grid();login();check_rules();assert(open_tracks()==4 && garage_mask()==23);
     press(CONT_A);assert(menu==LEVELS);press(CONT_DPAD_UP);assert(difficulty==EASY);
     press(CONT_A);assert(menu==GARAGE);
@@ -196,7 +207,7 @@ int main(void){
     assert(menu==CIRCUITS && race_mode==GP);
     press(CONT_DPAD_UP);assert(route==3);press(CONT_DPAD_RIGHT);assert(route==3);
     press(CONT_DPAD_DOWN);press(CONT_START);assert(started&&laps==3&&opp_count==11);
-    press(CONT_START);int frozen=race_ticks;
+    press(CONT_START);assert(!flyover&&!paused);press(CONT_START);int frozen=race_ticks;
     press(0);assert(paused&&race_ticks==frozen);
     press(CONT_A);assert(!paused&&!race_ticks);
     drive(laps,1);check_rollout();press(CONT_START);assert(!started);

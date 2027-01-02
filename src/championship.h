@@ -1,13 +1,15 @@
 /* Stable vehicle ids, independent of the two rows of driver portraits. */
-enum { GP, CUP, TRIAL, MODES };
-enum { BACK_TO_TITLE, GARAGE, LICENCE, LETTERS, MAIN_MENU, LEVELS, SERIES, CIRCUITS };
+enum { GP, CUP, TRIAL, CAREER, MODES };
+enum { BACK_TO_TITLE, GARAGE, LICENCE, LETTERS, MAIN_MENU, LEVELS, SERIES, CIRCUITS, PADDOCK };
 enum { EASY, MEDIUM, HARD };
+static int race_mode=CUP, cup, stage, single_route, slot, paused, opp_count=11, laps=4;
+#include "career.h"
 static const int garage[CARS]={0,1,4,2,6,7,8,9,3,5};
 static const char *const series[CARS]={
     "1987   1.8","1959   1200","1996   1.0","1994   1.0","1994   1.0",
     "1995   1.3","1974  1.4  TUBARAO","1981   1.4","1990/91   1.8","1998/99   1.8"
 };
-static const char *const modes[MODES]={"ARCADE","CAMPEONATOS","GHOST MODE"};
+static const char *const modes[MODES]={"ARCADE","CAMPEONATOS","GHOST MODE","CARREIRA"};
 static const char *const levels[]={"FÁCIL","MÉDIO","DIFÍCIL"};
 static const char *const awards[]={"SEM MEDALHA","BRONZE","PRATA","OURO"};
 static const char *const countries[]={
@@ -34,13 +36,15 @@ typedef struct {
     uint8_t podium[CUPS];
     Ghost ghosts[ROUTES];
     uint32_t past_gold;
+    Career career;
 } Profile;
 #define PREVIOUS_ID 0x32475442u
 #define V98_ID 0x33475442u
-#define PROFILE_ID 0x34475442u
+#define V99_ID 0x34475442u
+#define PROFILE_ID 0x35475442u
 static Profile profile={.format=PROFILE_ID};
+#define tour (profile.career)
 static float boost_duration,fuel_cost;
-static int race_mode=CUP, cup, stage, single_route, slot, paused, opp_count=11, laps=4;
 static int new_cars, new_best, medal, difficulty=MEDIUM, overall, new_cup;
 static int points[12],placing[STAGES][12],live_order[12];
 static int count_bits(unsigned bits){
@@ -74,16 +78,17 @@ static void set_target_time(void){
     gold_ticks=6*(int)ceilf(10*(.65f+course_m/gold_speed[difficulty]));
 }
 static void configure_event(void){
-    route=race_mode==CUP ? cup*STAGES+stage : single_route;
-    opp_count=race_mode==TRIAL?0:11;
+    route=race_mode==CAREER?calendar[tour.round]:race_mode==CUP?cup*STAGES+stage:single_route;
+    opp_count=(race_mode==TRIAL||qualifying())?0:11;
     init_track();
-    laps=race_mode==TRIAL?0:track_laps();
-    float distance=course_m*track_laps();
+    laps=race_mode==TRIAL?0:qualifying()?2:route==CURITIBA?6:track_laps();
+    float distance=course_m*(route==CURITIBA?6:track_laps());
     boost_duration=clamp(distance*.000365f,1.95f,7.3f);
     fuel_cost=distance>0?fminf(.0058f,55.f/distance):0;
     set_target_time();
 }
 static int rival_model(int k){
+    if(race_mode==CAREER)return tour.round?garage[(k*3+1)%4]:(k%2?4:2);
     if(k==0 && final_round())return 6+cup;
     return garage[(k+(race_mode==CUP?cup:route%4))%4];
 }
